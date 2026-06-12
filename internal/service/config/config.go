@@ -8,7 +8,7 @@ package config
 import (
 	"context"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
+	v1 "api-nav/api/v1"
 )
 
 func (s *service) GetConfig(ctx context.Context) (*v1.ConfigResp, error) {

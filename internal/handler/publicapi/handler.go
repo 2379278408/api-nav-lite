@@ -10,10 +10,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/pkg/log"
 )
 
 type Handler struct {
@@ -233,28 +234,44 @@ func (h *Handler) SubmitRating(ctx *gin.Context) {
 		return
 	}
 
+	if req.Score < 1 || req.Score > 5 {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+
 	// Use visitor IP as identifier for anonymous rating dedup
 	visitorID := ctx.ClientIP()
 
 	now := time.Now()
-	var existing model.StRating
-	result := h.db.Where("site_id = ? AND visitor_id = ?", siteID, visitorID).First(&existing)
-	if result.Error == nil {
-		h.db.Model(&model.StRating{}).Where("id = ?", existing.ID).
-			Updates(map[string]interface{}{"score": req.Score, "updated_at": &now})
-	} else {
-		h.db.Create(&model.StRating{SiteID: siteID, UserID: 0, VisitorID: visitorID, Score: req.Score, CreatedAt: &now, UpdatedAt: &now})
+	if err := h.db.Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "site_id"}, {Name: "visitor_id"}},
+		DoUpdates: clause.Assignments(map[string]interface{}{
+			"score":      req.Score,
+			"updated_at": &now,
+		}),
+	}).Create(&model.StRating{SiteID: siteID, UserID: 0, VisitorID: visitorID, Score: req.Score, CreatedAt: &now, UpdatedAt: &now}).Error; err != nil {
+		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
+		return
 	}
 
 	var avgRating float64
 	var ratingCount int64
-	h.db.Model(&model.StRating{}).Where("site_id = ?", siteID).Count(&ratingCount)
-	h.db.Model(&model.StRating{}).Where("site_id = ?", siteID).Select("COALESCE(AVG(score), 0)").Scan(&avgRating)
+	if err := h.db.Model(&model.StRating{}).Where("site_id = ?", siteID).Count(&ratingCount).Error; err != nil {
+		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
+		return
+	}
+	if err := h.db.Model(&model.StRating{}).Where("site_id = ?", siteID).Select("COALESCE(AVG(score), 0)").Scan(&avgRating).Error; err != nil {
+		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
+		return
+	}
 
-	h.db.Model(&model.StSite{}).Where("id = ?", siteID).Updates(map[string]interface{}{
+	if err := h.db.Model(&model.StSite{}).Where("id = ?", siteID).Updates(map[string]interface{}{
 		"avg_rating":   avgRating,
 		"rating_count": ratingCount,
-	})
+	}).Error; err != nil {
+		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
+		return
+	}
 
 	v1.HandleSuccess(ctx, v1.SubmitRatingResp{
 		AvgRating:   math.Round(avgRating*10) / 10,

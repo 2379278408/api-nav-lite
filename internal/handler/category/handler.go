@@ -6,8 +6,8 @@
 package category
 
 import (
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/service/category"
+	"api-nav/internal/handler"
+	"api-nav/internal/service/category"
 )
 
 type Handler struct {

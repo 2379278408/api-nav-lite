@@ -22,13 +22,13 @@ import (
 	"github.com/xuri/excelize/v2"
 	"go.uber.org/mock/gomock"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/middleware"
-	siteservice "github.com/ch3nnn/webstack-go/internal/service/site"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/handler"
+	"api-nav/internal/middleware"
+	siteservice "api-nav/internal/service/site"
+	"api-nav/pkg/config"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 var (

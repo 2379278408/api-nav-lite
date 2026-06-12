@@ -21,7 +21,7 @@ import (
 	"github.com/shirou/gopsutil/disk"
 	"github.com/shirou/gopsutil/mem"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
+	v1 "api-nav/api/v1"
 )
 
 func (s *service) Dashboard(ctx *gin.Context) (*v1.DashboardResp, error) {

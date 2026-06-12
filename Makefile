@@ -7,12 +7,12 @@ init:
 
 .PHONY: build
 build:
-	go build -ldflags="-s -w" -o ./bin/server ./cmd/server
+	go build -ldflags="-s -w" -o ./bin/api-nav ./cmd/server
 
 .PHONY: docker
 docker:
-	docker build -t webstack-go:v2 --build-arg APP_CONF=config/prod.yml --build-arg  APP_RELATIVE_PATH=./cmd/server  .
-	docker run -itd -p 8000:8000 --name webstack-go webstack-go:v2
+	docker build -t api-nav:v2 --build-arg APP_CONF=config/prod.yml --build-arg  APP_RELATIVE_PATH=./cmd/server  .
+	docker run -itd -p 8000:8000 --name api-nav api-nav:v2
 
 .PHONY: swag
 swag:
@@ -26,5 +26,5 @@ fmt:
 .PHONY: run
 run:
 	go mod tidy
-	go build -ldflags="-s -w" -o ./bin/server ./cmd/server
-	./bin/server -conf=config/prod.yml
+	go build -ldflags="-s -w" -o ./bin/api-nav ./cmd/server
+	./bin/api-nav -conf=config/prod.yml

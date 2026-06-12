@@ -7,26 +7,26 @@
 package wire
 
 import (
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	category2 "github.com/ch3nnn/webstack-go/internal/handler/category"
-	config2 "github.com/ch3nnn/webstack-go/internal/handler/config"
-	dashboard2 "github.com/ch3nnn/webstack-go/internal/handler/dashboard"
-	index2 "github.com/ch3nnn/webstack-go/internal/handler/index"
-	site2 "github.com/ch3nnn/webstack-go/internal/handler/site"
-	user2 "github.com/ch3nnn/webstack-go/internal/handler/user"
-	"github.com/ch3nnn/webstack-go/internal/server"
-	"github.com/ch3nnn/webstack-go/internal/service"
-	"github.com/ch3nnn/webstack-go/internal/service/category"
-	"github.com/ch3nnn/webstack-go/internal/service/config"
-	"github.com/ch3nnn/webstack-go/internal/service/dashboard"
-	"github.com/ch3nnn/webstack-go/internal/service/index"
-	"github.com/ch3nnn/webstack-go/internal/service/site"
-	"github.com/ch3nnn/webstack-go/internal/service/user"
-	"github.com/ch3nnn/webstack-go/pkg/app"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
-	"github.com/ch3nnn/webstack-go/pkg/server/http"
+	"api-nav/internal/dal/repository"
+	"api-nav/internal/handler"
+	category2 "api-nav/internal/handler/category"
+	config2 "api-nav/internal/handler/config"
+	dashboard2 "api-nav/internal/handler/dashboard"
+	index2 "api-nav/internal/handler/index"
+	site2 "api-nav/internal/handler/site"
+	user2 "api-nav/internal/handler/user"
+	"api-nav/internal/server"
+	"api-nav/internal/service"
+	"api-nav/internal/service/category"
+	"api-nav/internal/service/config"
+	"api-nav/internal/service/dashboard"
+	"api-nav/internal/service/index"
+	"api-nav/internal/service/site"
+	"api-nav/internal/service/user"
+	"api-nav/pkg/app"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
+	"api-nav/pkg/server/http"
 	"github.com/google/wire"
 	"github.com/spf13/viper"
 )
@@ -76,5 +76,5 @@ var serverSet = wire.NewSet(server.NewHTTPServer)
 
 // build App
 func newApp(httpServer *http.Server) *app.App {
-	return app.NewApp(app.WithServer(httpServer), app.WithName("webstack-go"))
+	return app.NewApp(app.WithServer(httpServer), app.WithName("api-nav"))
 }

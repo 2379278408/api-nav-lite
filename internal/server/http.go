@@ -11,23 +11,23 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"gorm.io/gorm"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/docs"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/healthcheck"
-	adminextHandler "github.com/ch3nnn/webstack-go/internal/handler/adminext"
-	categoryHandler "github.com/ch3nnn/webstack-go/internal/handler/category"
-	configHandler "github.com/ch3nnn/webstack-go/internal/handler/config"
-	dashboardHandler "github.com/ch3nnn/webstack-go/internal/handler/dashboard"
-	indexHandler "github.com/ch3nnn/webstack-go/internal/handler/index"
-	publicapiHandler "github.com/ch3nnn/webstack-go/internal/handler/publicapi"
-	siteHandler "github.com/ch3nnn/webstack-go/internal/handler/site"
-	userHandler "github.com/ch3nnn/webstack-go/internal/handler/user"
-	"github.com/ch3nnn/webstack-go/internal/middleware"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
-	httpx "github.com/ch3nnn/webstack-go/pkg/server/http"
-	assets "github.com/ch3nnn/webstack-go/web"
+	v1 "api-nav/api/v1"
+	"api-nav/docs"
+	"api-nav/internal/dal/model"
+	adminextHandler "api-nav/internal/handler/adminext"
+	categoryHandler "api-nav/internal/handler/category"
+	configHandler "api-nav/internal/handler/config"
+	dashboardHandler "api-nav/internal/handler/dashboard"
+	indexHandler "api-nav/internal/handler/index"
+	publicapiHandler "api-nav/internal/handler/publicapi"
+	siteHandler "api-nav/internal/handler/site"
+	userHandler "api-nav/internal/handler/user"
+	"api-nav/internal/healthcheck"
+	"api-nav/internal/middleware"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
+	httpx "api-nav/pkg/server/http"
+	assets "api-nav/web"
 )
 
 func NewHTTPServer(
@@ -50,6 +50,13 @@ func NewHTTPServer(
 		httpx.WithServerHost(conf.GetString("http.host")),
 		httpx.WithServerPort(conf.GetInt("http.port")),
 	)
+	trustedProxies := conf.GetStringSlice("security.auth.trusted_proxies")
+	if err := s.SetTrustedProxies(trustedProxies); err != nil {
+		panic(err)
+	}
+	if err := userHandler.ConfigureSecurity(conf.GetBool("security.auth.require_https"), trustedProxies); err != nil {
+		panic(err)
+	}
 	s.MaxMultipartMemory = 32 << 20
 
 	s.StaticFS("/assets", http.FS(assets.Static))

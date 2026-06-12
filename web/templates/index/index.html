@@ -30,8 +30,7 @@
       "description": "{{ .ConfigSite.SiteDesc }}",
       "publisher": {
         "@type": "Organization",
-        "name": "{{ .ConfigSite.SiteCopyright }}",
-        "url": "https://hcnsec.cn"
+        "name": "{{ .ConfigSite.SiteCopyright }}"
       }
     }
     </script>
@@ -49,7 +48,7 @@
         {{ if .ConfigSite.SiteLogo }}
         <a href="/"><img src="data:image/png;base64,{{ .ConfigSite.SiteLogo }}" alt="{{ .ConfigSite.SiteCopyright }}"></a>
         {{ else }}
-        <a href="/" style="font-weight:600;font-size:16px;color:var(--text-primary);text-decoration:none;">新疆幻城网安科技</a>
+        <a href="/" style="font-weight:600;font-size:16px;color:var(--text-primary);text-decoration:none;">API 服务导航</a>
         {{ end }}
     </div>
     <nav class="nav-links" id="category-nav">
@@ -58,7 +57,6 @@
         {{ end }}
     </nav>
     <div class="nav-actions">
-        <a href="https://api.iamhc.cn" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="background:var(--accent);color:#fff;">公益API</a>
         <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
         </button>
@@ -151,11 +149,12 @@
     </div>
     {{ end }}
     <p style="text-align:center;margin:0;color:var(--text-tertiary);font-size:13px;">
-        &copy; 2024-2026 <a href="https://hcnsec.cn" target="_blank" rel="noopener" style="color:var(--text-secondary);text-decoration:none;">{{ .ConfigSite.SiteCopyright }}</a>
+        &copy; 2024-2026 <span style="color:var(--text-secondary);">{{ .ConfigSite.SiteCopyright }}</span>
         {{ if .ConfigSite.SiteRecord }} · <a href="{{ .ConfigSite.SiteURL }}" target="_blank" rel="noopener" style="color:var(--text-tertiary);">{{ .ConfigSite.SiteRecord }}</a>{{ end }}
     </p>
 </footer>
 
+<script src="/assets/static/index/js/sanitize.js"></script>
 <script>
 var LANG = {{ .ConfigSite.SiteLang }};
 var LANG_DATA = {
@@ -178,19 +177,25 @@ function loadAds(slot, containerId){
         var html = '';
         d.list.forEach(function(ad){
             if(ad.content_type==='html'){
-                html += '<div class="ad-unit" style="margin-bottom:12px;">'+ad.content+'</div>';
+                html += '<div class="ad-unit" style="margin-bottom:12px;">'+mcSanitize.sanitizeAdHtml(ad.content)+'</div>';
             } else if(ad.content_type==='image' && ad.image_url){
-                var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener"><img src="'+ad.image_url+'" style="max-width:100%;border-radius:var(--radius-md);" alt="'+escapeHtml(ad.name)+'"></a>' : '<img src="'+ad.image_url+'" style="max-width:100%;border-radius:var(--radius-md);" alt="'+escapeHtml(ad.name)+'">';
+                var imageUrl = mcSanitize.safeUrl(ad.image_url);
+                var linkUrl = mcSanitize.safeUrl(ad.link_url);
+                if (!imageUrl) {
+                    return;
+                }
+                var link = linkUrl ? '<a href="'+linkUrl+'" target="_blank" rel="noopener"><img src="'+imageUrl+'" style="max-width:100%;border-radius:var(--radius-md);" alt="'+mcSanitize.escapeHtml(ad.name || '')+'"></a>' : '<img src="'+imageUrl+'" style="max-width:100%;border-radius:var(--radius-md);" alt="'+mcSanitize.escapeHtml(ad.name || '')+'">';
                 html += '<div class="ad-unit" style="margin-bottom:12px;">'+link+'</div>';
             } else if(ad.content_type==='text'){
-                var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener" style="color:var(--accent);">'+escapeHtml(ad.content)+'</a>' : escapeHtml(ad.content);
+                var text = mcSanitize.escapeHtml(ad.content || '');
+                var safeLinkUrl = mcSanitize.safeUrl(ad.link_url);
+                var link = safeLinkUrl ? '<a href="'+safeLinkUrl+'" target="_blank" rel="noopener" style="color:var(--accent);">'+text+'</a>' : text;
                 html += '<div class="ad-unit" style="margin-bottom:12px;padding:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);font-size:13px;color:var(--text-secondary);">'+link+'</div>';
             }
         });
         container.innerHTML = html;
     }).catch(function(){});
 }
-function escapeHtml(t){if(!t)return'';return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 loadAds('homepage_top','ad-homepage-top');
 loadAds('homepage_bottom','ad-homepage-bottom');
 </script>

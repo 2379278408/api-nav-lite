@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
+	"api-nav/internal/dal/query"
 )
 
 const (

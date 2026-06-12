@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/ch3nnn/webstack-go/pkg/server"
+	"api-nav/pkg/server"
 )
 
 type App struct {

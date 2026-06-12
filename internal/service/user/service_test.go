@@ -20,15 +20,16 @@ import (
 	"gorm.io/gen"
 	"gorm.io/gorm"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	"github.com/ch3nnn/webstack-go/internal/middleware"
-	s "github.com/ch3nnn/webstack-go/internal/service"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/internal/dal/repository"
+	"api-nav/internal/middleware"
+	s "api-nav/internal/service"
+	"api-nav/pkg/config"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
+	"api-nav/pkg/security"
 )
 
 var (
@@ -141,20 +142,18 @@ func TestUserService_Login(t *testing.T) {
 	user := &model.SysUser{
 		ID:        1,
 		Username:  "admin",
-		Password:  "admin",
+		Password:  mustHashPassword(t, "admin"),
+		Role:      "admin",
 		CreatedAt: &time.Time{},
 		UpdatedAt: &time.Time{},
 	}
-	req := &v1.LoginReq{Username: user.Username, Password: user.Password}
+	req := &v1.LoginReq{Username: user.Username, Password: "admin"}
 
 	userFunc := repository.NewMockiCustomGenSysUserFunc(ctrl)
 
 	userDao.EXPECT().WithContext(gomock.Any()).Return(userFunc)
-	userDao.EXPECT().WhereByPassword(gomock.Any()).Return(func(dao gen.Dao) gen.Dao {
-		return dao.Where(query.SysUser.Password.Eq(req.Password))
-	})
 	userDao.EXPECT().WhereByUsername(user.Username).Return(func(dao gen.Dao) gen.Dao {
-		return dao.Where(query.SysUser.Password.Eq(req.Username))
+		return dao.Where(query.SysUser.Username.Eq(req.Username))
 	})
 
 	userFunc.EXPECT().FindOne(gomock.Any()).Return(user, nil)
@@ -173,7 +172,7 @@ func TestService_UpdatePassword(t *testing.T) {
 	user := &model.SysUser{
 		ID:        1,
 		Username:  "admin",
-		Password:  "admin",
+		Password:  mustHashPassword(t, "admin"),
 		CreatedAt: &time.Time{},
 		UpdatedAt: &time.Time{},
 	}
@@ -255,4 +254,11 @@ func TestSysUserDao_FindOne(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, user, result)
+}
+
+func mustHashPassword(t *testing.T, password string) string {
+	t.Helper()
+	hashed, err := security.HashPassword(password)
+	assert.NoError(t, err)
+	return hashed
 }

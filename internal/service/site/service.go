@@ -19,10 +19,10 @@ import (
 	"github.com/mat/besticon/besticon"
 	"github.com/pkg/errors"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	s "github.com/ch3nnn/webstack-go/internal/service"
-	"github.com/ch3nnn/webstack-go/pkg/tools"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/repository"
+	s "api-nav/internal/service"
+	"api-nav/pkg/tools"
 )
 
 // normalizeURL ensures the URL has a scheme; defaults to https if missing.

@@ -5,11 +5,19 @@ http:
 security:
   jwt:
     key: QQYnRFerJTSEcrfB89fw8prOaObmrch8
+  auth:
+    require_https: false
+    trusted_proxies:
+      - 127.0.0.1/32
+      - ::1/128
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
 data:
   db:
     user:
       driver: sqlite
-      dsn: storage/webstack-go.db?_busy_timeout=5000
+      dsn: storage/api-nav.db?_busy_timeout=5000
 
 log:
   log_level: info

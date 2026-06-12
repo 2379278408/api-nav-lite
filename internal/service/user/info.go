@@ -9,9 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/sync/errgroup"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/middleware"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/middleware"
 )
 
 func (s *service) Info(ctx *gin.Context, _ *v1.InfoReq) (*v1.InfoResp, error) {

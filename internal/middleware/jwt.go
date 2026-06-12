@@ -6,9 +6,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/api/v1"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 const (
@@ -21,12 +21,6 @@ func StrictAuth(j *jwt.JWT, logger *log.Logger) gin.HandlerFunc {
 		tokenString := ctx.Request.Header.Get("Token")
 		if tokenString == "" {
 			tokenString, _ = ctx.Cookie("_login_token_")
-		}
-		if tokenString == "" {
-			tokenString = ctx.Query("Token")
-			if tokenString == "" {
-				tokenString = ctx.Query("token")
-			}
 		}
 		if tokenString == "" {
 			logger.WithContext(ctx).Warn("No token", zap.Any("data", map[string]interface{}{
@@ -62,12 +56,6 @@ func NoStrictAuth(j *jwt.JWT, logger *log.Logger) gin.HandlerFunc {
 		tokenString := ctx.Request.Header.Get("Token")
 		if tokenString == "" {
 			tokenString, _ = ctx.Cookie("_login_token_")
-		}
-		if tokenString == "" {
-			tokenString = ctx.Query("Token")
-			if tokenString == "" {
-				tokenString = ctx.Query("token")
-			}
 		}
 		if tokenString == "" {
 			logger.WithContext(ctx).Warn("No token", zap.Any("data", map[string]interface{}{

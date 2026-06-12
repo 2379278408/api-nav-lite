@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
+	v1 "api-nav/api/v1"
 )
 
 func (h *Handler) Dashboard(ctx *gin.Context) {

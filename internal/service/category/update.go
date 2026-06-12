@@ -8,9 +8,9 @@ package category
 import (
 	"context"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/pkg/gormx"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/query"
+	"api-nav/pkg/gormx"
 )
 
 func (s *service) Update(ctx context.Context, req *v1.CategoryUpdateReq) (*v1.CategoryUpdateResp, error) {

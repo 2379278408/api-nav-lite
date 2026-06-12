@@ -7,26 +7,26 @@ import (
 	"github.com/google/wire"
 	"github.com/spf13/viper"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	categoryHandler "github.com/ch3nnn/webstack-go/internal/handler/category"
-	configHandler "github.com/ch3nnn/webstack-go/internal/handler/config"
-	dashboardHandler "github.com/ch3nnn/webstack-go/internal/handler/dashboard"
-	indexHandler "github.com/ch3nnn/webstack-go/internal/handler/index"
-	siteHandler "github.com/ch3nnn/webstack-go/internal/handler/site"
-	userHandler "github.com/ch3nnn/webstack-go/internal/handler/user"
-	"github.com/ch3nnn/webstack-go/internal/server"
-	"github.com/ch3nnn/webstack-go/internal/service"
-	categoryService "github.com/ch3nnn/webstack-go/internal/service/category"
-	configService "github.com/ch3nnn/webstack-go/internal/service/config"
-	dashboardService "github.com/ch3nnn/webstack-go/internal/service/dashboard"
-	indexService "github.com/ch3nnn/webstack-go/internal/service/index"
-	siteService "github.com/ch3nnn/webstack-go/internal/service/site"
-	userService "github.com/ch3nnn/webstack-go/internal/service/user"
-	"github.com/ch3nnn/webstack-go/pkg/app"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
-	"github.com/ch3nnn/webstack-go/pkg/server/http"
+	"api-nav/internal/dal/repository"
+	"api-nav/internal/handler"
+	categoryHandler "api-nav/internal/handler/category"
+	configHandler "api-nav/internal/handler/config"
+	dashboardHandler "api-nav/internal/handler/dashboard"
+	indexHandler "api-nav/internal/handler/index"
+	siteHandler "api-nav/internal/handler/site"
+	userHandler "api-nav/internal/handler/user"
+	"api-nav/internal/server"
+	"api-nav/internal/service"
+	categoryService "api-nav/internal/service/category"
+	configService "api-nav/internal/service/config"
+	dashboardService "api-nav/internal/service/dashboard"
+	indexService "api-nav/internal/service/index"
+	siteService "api-nav/internal/service/site"
+	userService "api-nav/internal/service/user"
+	"api-nav/pkg/app"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
+	"api-nav/pkg/server/http"
 )
 
 var repositorySet = wire.NewSet(
@@ -68,7 +68,7 @@ var serverSet = wire.NewSet(
 func newApp(httpServer *http.Server) *app.App {
 	return app.NewApp(
 		app.WithServer(httpServer),
-		app.WithName("webstack-go"),
+		app.WithName("api-nav"),
 	)
 }
 

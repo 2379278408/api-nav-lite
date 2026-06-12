@@ -40,6 +40,23 @@
 <script type="text/javascript" src="/assets/static/admin/js/httpclient.js"></script>
 <script type="text/javascript" src="/assets/static/plugin/jquery-confirm/jquery-confirm.min.js"></script>
 <script>
+function escapeHtml(value){
+    if(value===null||value===undefined) return '';
+    return String(value)
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;');
+}
+function safeUrl(value){
+    if(!value) return '';
+    try {
+        var url = new URL(value, window.location.origin);
+        if(url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+    } catch (e) {}
+    return '';
+}
 var page=1;
 function loadSubmissions(){
     var status=$('#filter-status').val();
@@ -50,9 +67,11 @@ function loadSubmissions(){
         (d.list||[]).forEach(function(s){
             var badge=s.status==='approved'?'badge-success':s.status==='rejected'?'badge-danger':'badge-warning';
             var statusText=s.status==='approved'?'已通过':s.status==='rejected'?'已拒绝':'待审核';
-            html+='<tr><td>'+s.id+'</td><td><a href="'+s.url+'" target="_blank">'+s.url+'</a></td><td>'+s.title+'</td>';
-            html+='<td>'+(s.description||'')+'</td><td>'+(s.contact||'')+'</td>';
-            html+='<td><span class="badge '+badge+'">'+statusText+'</span></td><td>'+(s.admin_note||'')+'</td><td>'+s.created_at+'</td>';
+            var submissionUrl = safeUrl(s.url);
+            var urlCell = submissionUrl ? '<a href="'+submissionUrl+'" target="_blank" rel="noopener">'+escapeHtml(s.url)+'</a>' : escapeHtml(s.url);
+            html+='<tr><td>'+s.id+'</td><td>'+urlCell+'</td><td>'+escapeHtml(s.title)+'</td>';
+            html+='<td>'+escapeHtml(s.description||'')+'</td><td>'+escapeHtml(s.contact||'')+'</td>';
+            html+='<td><span class="badge '+badge+'">'+statusText+'</span></td><td>'+escapeHtml(s.admin_note||'')+'</td><td>'+escapeHtml(s.created_at)+'</td>';
             html+='<td style="text-align:center">';
             if(s.status!=='approved') html+='<button class="btn btn-sm btn-success m-r-5" onclick="updateSub('+s.id+',\'approved\')">通过</button>';
             if(s.status!=='rejected') html+='<button class="btn btn-sm btn-danger" onclick="updateSub('+s.id+',\'rejected\')">拒绝</button>';

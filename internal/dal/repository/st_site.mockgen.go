@@ -14,7 +14,7 @@ import (
 	reflect "reflect"
 	time "time"
 
-	model "github.com/ch3nnn/webstack-go/internal/dal/model"
+	model "api-nav/internal/dal/model"
 	gomock "go.uber.org/mock/gomock"
 	gen "gorm.io/gen"
 	field "gorm.io/gen/field"

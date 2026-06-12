@@ -1,10 +1,8 @@
 # API 服务商导航平台
 
-基于 [webstack-go](https://github.com/ch3nnn/webstack-go) 深度定制开发的 **AI / LLM API 服务商导航平台**，专为聚合、展示和评价大模型 API 中转服务商而设计。由 **新疆幻城网安科技有限责任公司** 维护运营。
+这是一个 **AI / LLM API 服务商导航平台**，用于聚合、展示和评价大模型 API 服务资源。
 
-> **算力支持**：本项目由 [新疆幻城网安公益大模型 API 中转站](https://api.iamhc.cn) 提供算力与接口测试支持。
-
-> 本项目在 webstack-go v2（Go + Gin + GORM + SQLite）基础上进行了大量功能增强和前端重构，保留了单二进制部署、零依赖（无需 MySQL/Redis）的轻量化优势。
+项目保留了单二进制部署、零依赖（无需 MySQL/Redis）的轻量化优势，适合继续按你的品牌和业务方向做二次定制。
 
 ---
 
@@ -19,7 +17,7 @@
 ## 核心特性
 
 ### 前端展示
-- **Apple 风格现代化界面**：半透明导航栏、精致卡片、圆角设计、明暗主题切换
+- **现代化界面**：半透明导航栏、精致卡片、圆角设计、明暗主题切换
 - **网站详情页**：支持多 Tab（概览 / 定价 / 评论），展示运行状态、支持模型、支付方式、截图等
 - **智能搜索**：首页实时过滤，支持按分类、评分、评论数、 newest 排序
 - **SEO 全面优化**：Open Graph、Twitter Card、JSON-LD 结构化数据、Canonical URL、Robots 自定义
@@ -73,10 +71,10 @@
 
 ### 1. 二进制运行
 
-从 [Releases](https://github.com/ch3nnn/webstack-go/releases) 下载预编译二进制：
+准备好当前仓库编译出的二进制文件后运行：
 
 ```bash
-./webstack-go -conf config/prod.yml
+./api-nav -conf config/prod.yml
 ```
 
 > **macOS 提示**：若提示“无法检查是否包含恶意软件”，请前往“系统设置 > 隐私与安全性 > 安全性”点击“仍然允许”。
@@ -88,13 +86,27 @@
 go mod tidy
 
 # 2. 编译
-go build -o ./bin/server ./cmd/server
+go build -o ./bin/api-nav ./cmd/server
 
 # 3. 首次启动（自动生成 SQLite 数据库与表结构）
-./bin/server -conf=config/prod.yml
+./bin/api-nav -conf=config/prod.yml
 ```
 
 默认监听 `0.0.0.0:8000`，浏览器访问 http://127.0.0.1:8000。
+
+如需在 HTTPS 反向代理后强制后台登录与改密只走加密链路，可在 `config/prod.yml` 中开启：
+
+```yaml
+security:
+  auth:
+    require_https: true
+    trusted_proxies:
+      - 127.0.0.1/32
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - <你的负载均衡或反向代理出口 IP/CIDR>
+```
 
 ### 3. Docker 运行
 
@@ -102,7 +114,7 @@ go build -o ./bin/server ./cmd/server
 docker run -i -t --restart always -p 8000:8000 \
   --name api-nav \
   -v ./data/storage:/data/app/storage \
-  ch3nnn/webstack-go:latest
+  your-image:latest
 ```
 
 或使用 Docker Compose：
@@ -116,7 +128,7 @@ services:
     ports:
       - 8000:8000
     container_name: api-nav
-    image: ch3nnn/webstack-go:latest
+    image: your-image:latest
     volumes:
       - ./data/storage:/data/app/storage
 ```
@@ -139,7 +151,7 @@ services:
 ## 项目结构
 
 ```
-webstack-go/
+project-root/
 ├── api/v1/               # API 协议定义（Request/Response 结构体）
 ├── cmd/server/           # 主程序入口
 ├── config/               # 配置文件（dev/prod/test）
@@ -202,7 +214,7 @@ log:
 本项目使用 Go 1.16+ 的 `embed.FS` 将模板打包进二进制，**修改模板后需要重新编译**才能生效：
 
 ```bash
-go build -o ./bin/server ./cmd/server
+go build -o ./bin/api-nav ./cmd/server
 ```
 
 ### 修改数据模型
@@ -244,21 +256,12 @@ go run ./cmd/gen
 
 ---
 
-## 维护方
+## 维护说明
 
-**新疆幻城网安科技有限责任公司**
-
-- 官网：[https://hcnsec.cn](https://hcnsec.cn)
-- 本项目作为 API 服务商导航平台，旨在帮助开发者高效发现和对接大模型 API 资源。
+请根据你的品牌信息补充维护方、官网、联系方式和对外说明。
 
 ---
 
 ## 许可证
 
-本项目基于原 [webstack-go](https://github.com/ch3nnn/webstack-go) 开源项目进行深度定制，遵循原项目许可证。
-
----
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=ch3nnn/webstack-go&type=Date)](https://star-history.com/#ch3nnn/webstack-go&Date)
+请根据你的发布策略补充许可证文本与版权声明。

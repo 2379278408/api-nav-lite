@@ -6,9 +6,9 @@ import (
 	"gorm.io/gen"
 	"gorm.io/gen/field"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/pkg/gormx"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/pkg/gormx"
 )
 
 var _ iCustomGenStSiteFunc = (*customStSiteDao)(nil)

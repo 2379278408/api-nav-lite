@@ -11,8 +11,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/sync/errgroup"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
 )
 
 func (s *service) Sync(ctx *gin.Context, req *v1.SiteSyncReq) (resp *v1.SiteSyncResp, err error) {
@@ -49,7 +49,6 @@ func (s *service) Sync(ctx *gin.Context, req *v1.SiteSyncReq) (resp *v1.SiteSync
 		Title:       title,
 		Icon:        icon,
 		Description: desc,
-		IsUsed:      false,
 	},
 		s.siteRepository.WhereByID(req.ID),
 	)

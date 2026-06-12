@@ -5,7 +5,7 @@
 
 package v1
 
-import "github.com/ch3nnn/webstack-go/internal/dal/model"
+import "api-nav/internal/dal/model"
 
 type TreeNode struct {
 	Id    int         // 节点ID

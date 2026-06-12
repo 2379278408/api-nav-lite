@@ -10,10 +10,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/healthcheck"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/healthcheck"
+	"api-nav/pkg/log"
 )
 
 type Handler struct {

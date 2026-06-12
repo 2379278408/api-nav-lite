@@ -34,12 +34,20 @@
 <script type="text/javascript" src="/assets/static/admin/js/httpclient.js"></script>
 <script type="text/javascript" src="/assets/static/plugin/jquery-confirm/jquery-confirm.min.js"></script>
 <script>
+function escapeHtml(value){
+    return String(value || '')
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;');
+}
 function loadPayments(){
     AjaxForm('GET','/api/admin/payment-methods','',function(){},function(d){
         var html='';
         (d.list||[]).forEach(function(p){
             var badge=p.is_used?'badge-success':'badge-secondary';
-            html+='<tr><td>'+p.id+'</td><td>'+p.name+'</td><td>'+(p.icon||'')+'</td><td>'+p.sort+'</td>';
+            html+='<tr><td>'+p.id+'</td><td>'+escapeHtml(p.name)+'</td><td>'+escapeHtml(p.icon||'')+'</td><td>'+p.sort+'</td>';
             html+='<td><span class="badge '+badge+'">'+(p.is_used?'启用':'禁用')+'</span></td>';
             html+='<td style="text-align:center">';
             html+='<button class="btn btn-sm btn-warning m-r-5" onclick="editPayment('+p.id+')">编辑</button>';

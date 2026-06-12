@@ -10,16 +10,17 @@ import (
 	"encoding/json"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/duke-git/lancet/v2/condition"
 	"github.com/duke-git/lancet/v2/validator"
 	"golang.org/x/sync/errgroup"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	"github.com/ch3nnn/webstack-go/pkg/tools"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/internal/dal/repository"
+	"api-nav/pkg/tools"
 )
 
 func (s *service) parseURL(u string) (urls []string) {
@@ -38,22 +39,24 @@ func (s *service) BatchCreate(ctx context.Context, req *v1.SiteCreateReq) (*v1.S
 
 	var successCnt int
 	var failURLs []string
+	var mu sync.Mutex
 	for _, u := range s.parseURL(req.Url) {
+		url := u
 		workerPool.AddJob(func() {
 			var (
 				g                 errgroup.Group
 				title, icon, desc string
 			)
 
-			u = strings.TrimSpace(u)
-			u = normalizeURL(u)
+			url = strings.TrimSpace(url)
+			url = normalizeURL(url)
 
 			// 如果手动指定了字段则直接使用，跳过对应的抓取
 			if req.ManualTitle != "" {
 				title = req.ManualTitle
 			} else {
 				g.Go(func() (err error) {
-					title, err = getWebTitle(u)
+					title, err = getWebTitle(url)
 					return
 				})
 			}
@@ -66,7 +69,7 @@ func (s *service) BatchCreate(ctx context.Context, req *v1.SiteCreateReq) (*v1.S
 				}
 			} else {
 				g.Go(func() (err error) {
-					icon, err = getWebLogoIconBase64(u)
+					icon, err = getWebLogoIconBase64(url)
 					return
 				})
 			}
@@ -75,30 +78,34 @@ func (s *service) BatchCreate(ctx context.Context, req *v1.SiteCreateReq) (*v1.S
 				desc = req.ManualDescription
 			} else {
 				g.Go(func() (err error) {
-					desc, err = getWebDescription(u)
+					desc, err = getWebDescription(url)
 					return
 				})
 			}
 
 			if err := g.Wait(); err != nil {
 				if !req.FailSwitch {
-					failURLs = append(failURLs, u)
+					mu.Lock()
+					failURLs = append(failURLs, url)
+					mu.Unlock()
 					return
 				}
 			}
 
 			site := &model.StSite{
-				Title:       condition.Ternary(title != "", title, u),
+				Title:       condition.Ternary(title != "", title, url),
 				Icon:        icon,
 				Description: desc,
-				URL:         u,
+				URL:         url,
 				CategoryID:  req.CategoryID,
 				IsUsed:      req.IsUsed,
 				Sort:        0,
 			}
 			created, err := s.siteRepository.WithContext(ctx).Create(site)
 			if err != nil {
-				failURLs = append(failURLs, u)
+				mu.Lock()
+				failURLs = append(failURLs, url)
+				mu.Unlock()
 				return
 			}
 
@@ -139,7 +146,9 @@ func (s *service) BatchCreate(ctx context.Context, req *v1.SiteCreateReq) (*v1.S
 				}
 			}
 
+			mu.Lock()
 			successCnt++
+			mu.Unlock()
 		})
 	}
 

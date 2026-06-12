@@ -36,13 +36,21 @@
 <script type="text/javascript" src="/assets/static/plugin/jquery-confirm/jquery-confirm.min.js"></script>
 <script>
 var page = 1;
+function escapeHtml(value){
+    return String(value || '')
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;');
+}
 function loadUsers() {
     AjaxForm('GET','/api/admin/users?page='+page+'&page_size=20','',function(){},function(d){
         var html='';
         (d.list||[]).forEach(function(u){
             var badge=u.status==='active'?'badge-success':'badge-danger';
             var statusText=u.status==='active'?'正常':'禁用';
-            html+='<tr><td>'+u.id+'</td><td>'+u.username+'</td><td>'+u.role+'</td>';
+            html+='<tr><td>'+u.id+'</td><td>'+escapeHtml(u.username)+'</td><td>'+escapeHtml(u.role)+'</td>';
             html+='<td><span class="badge '+badge+'">'+statusText+'</span></td>';
             html+='<td style="text-align:center">';
             if(u.status==='active') html+='<button class="btn btn-sm btn-danger" onclick="toggleStatus('+u.id+',\'banned\')">禁用</button>';

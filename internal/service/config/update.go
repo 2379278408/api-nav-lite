@@ -8,11 +8,11 @@ package config
 import (
 	"github.com/gin-gonic/gin"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	"github.com/ch3nnn/webstack-go/pkg/gormx"
-	"github.com/ch3nnn/webstack-go/pkg/tools"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/query"
+	"api-nav/internal/dal/repository"
+	"api-nav/pkg/gormx"
+	"api-nav/pkg/tools"
 )
 
 const (

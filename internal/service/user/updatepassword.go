@@ -11,9 +11,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/middleware"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/middleware"
+	"api-nav/pkg/security"
 )
 
 func (s *service) UpdatePassword(ctx *gin.Context, req *v1.UpdatePasswordReq) (*v1.UpdatePasswordResp, error) {
@@ -28,14 +29,20 @@ func (s *service) UpdatePassword(ctx *gin.Context, req *v1.UpdatePasswordReq) (*
 		return nil, err
 	}
 
-	if user.Password != req.OldPassword {
+	match, _ := security.VerifyPassword(user.Password, req.OldPassword)
+	if !match {
 		return nil, v1.ErrorUserOldPassword
 	}
 
-	_, err = s.userRepo.WithContext(ctx).Update(&model.SysUser{Password: req.NewPassword}, s.userRepo.WhereByID(user.ID))
+	hashed, err := security.HashPassword(req.NewPassword)
 	if err != nil {
 		return nil, err
 	}
 
-	return nil, nil
+	_, err = s.userRepo.WithContext(ctx).Update(&model.SysUser{Password: hashed}, s.userRepo.WhereByID(user.ID))
+	if err != nil {
+		return nil, err
+	}
+
+	return &v1.UpdatePasswordResp{}, nil
 }

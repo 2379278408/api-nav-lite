@@ -9,7 +9,7 @@ data:
   db:
     user:
       driver: sqlite
-      dsn: storage/webstack-go.db?_busy_timeout=5000
+      dsn: storage/api-nav.db?_busy_timeout=5000
 
 log:
   log_level: error

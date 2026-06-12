@@ -8,9 +8,9 @@ package category
 import (
 	"context"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	s "github.com/ch3nnn/webstack-go/internal/service"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/repository"
+	s "api-nav/internal/service"
 )
 
 var _ Service = (*service)(nil)

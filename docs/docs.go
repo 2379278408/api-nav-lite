@@ -9,15 +9,12 @@ const docTemplate = `{
     "info": {
         "description": "{{escape .Description}}",
         "title": "{{.Title}}",
-        "termsOfService": "http://swagger.io/terms/",
         "contact": {
             "name": "API Support",
-            "url": "http://www.swagger.io/support",
-            "email": "support@swagger.io"
+            "email": "support@example.com"
         },
         "license": {
-            "name": "Apache 2.0",
-            "url": "http://www.apache.org/licenses/LICENSE-2.0.html"
+            "name": "Apache 2.0"
         },
         "version": "{{.Version}}"
     },
@@ -41,7 +38,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryListResp"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryListResp"
                         }
                     }
                 }
@@ -65,7 +62,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryCreateReq"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryCreateReq"
                         }
                     }
                 ],
@@ -73,7 +70,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryCreateResp"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryCreateResp"
                         }
                     }
                 }
@@ -99,7 +96,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDetailReq"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryDetailReq"
                         }
                     }
                 ],
@@ -107,7 +104,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDetailResp"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryDetailResp"
                         }
                     }
                 }
@@ -131,7 +128,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteReq"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryDeleteReq"
                         }
                     }
                 ],
@@ -139,7 +136,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteResp"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryDeleteResp"
                         }
                     }
                 }
@@ -165,7 +162,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateReq"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryUpdateReq"
                         }
                     }
                 ],
@@ -173,7 +170,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateResp"
+                            "$ref": "#/definitions/api-nav_api_v1.CategoryUpdateResp"
                         }
                     }
                 }
@@ -181,12 +178,16 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryCreateReq": {
+        "api-nav_api_v1.CategoryCreateReq": {
             "type": "object",
             "properties": {
                 "icon": {
                     "description": "图标",
                     "type": "string"
+                },
+                "is_used": {
+                    "description": "是否启用 1:是 0:否",
+                    "type": "boolean"
                 },
                 "level": {
                     "description": "分类等级 1 一级分类  2 二级分类",
@@ -199,10 +200,14 @@ const docTemplate = `{
                 "parent_id": {
                     "description": "分类父ID",
                     "type": "integer"
+                },
+                "sort_id": {
+                    "description": "排序 ID",
+                    "type": "integer"
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryCreateResp": {
+        "api-nav_api_v1.CategoryCreateResp": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -214,6 +219,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "description": "主键ID",
                     "type": "integer"
                 },
                 "is_used": {
@@ -225,6 +231,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "parent_id": {
+                    "description": "父级分类ID",
                     "type": "integer"
                 },
                 "sort": {
@@ -241,7 +248,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteReq": {
+        "api-nav_api_v1.CategoryDeleteReq": {
             "type": "object",
             "required": [
                 "id"
@@ -253,10 +260,10 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteResp": {
+        "api-nav_api_v1.CategoryDeleteResp": {
             "type": "object"
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryDetailReq": {
+        "api-nav_api_v1.CategoryDetailReq": {
             "type": "object",
             "required": [
                 "id"
@@ -268,7 +275,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryDetailResp": {
+        "api-nav_api_v1.CategoryDetailResp": {
             "type": "object",
             "properties": {
                 "icon": {
@@ -279,6 +286,10 @@ const docTemplate = `{
                     "description": "主键ID",
                     "type": "integer"
                 },
+                "is_add": {
+                    "description": "是否新增子分类",
+                    "type": "boolean"
+                },
                 "name": {
                     "description": "分类名称",
                     "type": "string"
@@ -286,10 +297,14 @@ const docTemplate = `{
                 "pid": {
                     "description": "父类ID",
                     "type": "integer"
+                },
+                "sort_id": {
+                    "description": "排序 ID",
+                    "type": "integer"
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryList": {
+        "api-nav_api_v1.CategoryList": {
             "type": "object",
             "properties": {
                 "icon": {
@@ -301,7 +316,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "is_used": {
-                    "description": "是否启用 1=启用 -1=禁用",
+                    "description": "是否启用 1=启用 0=禁用",
                     "type": "boolean"
                 },
                 "level": {
@@ -326,19 +341,19 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryListResp": {
+        "api-nav_api_v1.CategoryListResp": {
             "type": "object",
             "properties": {
                 "list": {
                     "description": "分类列表",
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryList"
+                        "$ref": "#/definitions/api-nav_api_v1.CategoryList"
                     }
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateReq": {
+        "api-nav_api_v1.CategoryUpdateReq": {
             "type": "object",
             "required": [
                 "id"
@@ -360,8 +375,8 @@ const docTemplate = `{
                     "description": "父类ID",
                     "type": "integer"
                 },
-                "sort": {
-                    "description": "排序",
+                "sort_id": {
+                    "description": "排序 ID",
                     "type": "integer"
                 },
                 "used": {
@@ -370,7 +385,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateResp": {
+        "api-nav_api_v1.CategoryUpdateResp": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -382,6 +397,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "description": "主键ID",
                     "type": "integer"
                 },
                 "is_used": {
@@ -393,6 +409,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "parent_id": {
+                    "description": "父级分类ID",
                     "type": "integer"
                 },
                 "sort": {
@@ -425,8 +442,8 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "localhost:8000",
 	BasePath:         "",
 	Schemes:          []string{},
-	Title:            "webstack-go API",
-	Description:      "This is a sample server celler server.",
+	Title:            "api-nav API",
+	Description:      "API service provider navigation platform.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

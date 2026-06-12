@@ -8,7 +8,7 @@ package index
 import (
 	"github.com/gin-gonic/gin"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
+	v1 "api-nav/api/v1"
 )
 
 func (s *service) About(ctx *gin.Context) (*v1.AboutResp, error) {

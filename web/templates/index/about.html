@@ -44,8 +44,7 @@
                             <div class="col-sm-12" id="website">
                                 <blockquote>
                                     <p>API 服务商导航，汇聚优质的大模型 API 中转服务商，帮助开发者快速找到合适的 API 资源。</p>
-                                    <p>本站由新疆幻城网安科技有限责任公司维护运营，致力于为开发者提供便捷的 API 服务检索体验。</p>
-                                    <p>算力支持：<a href="https://api.iamhc.cn" target="_blank" rel="noopener">新疆幻城网安公益大模型 API 中转站</a></p>
+                                    <p>这里可以展示你的项目背景、服务范围、运营说明或品牌介绍，默认文案可在后台自由调整。</p>
                                 </blockquote>
                             </div>
                         </div>
@@ -55,19 +54,18 @@
                                 <div class="col-sm-4">
                                     <div
                                             class="xe-widget xe-conversations box2 label-info"
-                                            onclick="window.open('https://hcnsec.cn', '_blank')"
                                             data-toggle="tooltip"
                                             data-placement="bottom"
                                             title=""
-                                            data-original-title="https://hcnsec.cn"
+                                            data-original-title=""
                                     >
                                         <div class="xe-comment-entry">
                                             <a class="xe-user-img">
                                                 <img src="/assets/static/index/images/favicon.png" class="img-circle" width="40"/>
                                             </a>
                                             <div class="xe-comment">
-                                                <a href="#" class="xe-user-name overflowClip_1"><strong>新疆幻城网安科技有限责任公司</strong></a>
-                                                <p class="overflowClip_2">专注网络安全与技术服务</p>
+                                                <a href="#" class="xe-user-name overflowClip_1"><strong>站点维护者</strong></a>
+                                                <p class="overflowClip_2">可在后台自由编辑介绍信息</p>
                                             </div>
                                         </div>
                                     </div>
@@ -78,7 +76,7 @@
                                             <br/>
                                             <blockquote>
                                                 <p>
-                                                    新疆幻城网安科技有限责任公司致力于提供优质的网络安全技术服务。本站作为 API 服务商导航平台，旨在帮助开发者高效发现和对接大模型 API 资源。如有合作意向，欢迎访问我们的官网 <a href="https://hcnsec.cn">hcnsec.cn</a> 联系交流。
+                                                    这里建议填写你的团队介绍、联系方式、合作方式或服务说明，帮助访问者快速了解站点定位。
                                                 </p>
                                             </blockquote>
                                         </div>
@@ -99,7 +97,7 @@
             <div class="footer-inner">
                 <div class="footer-text">
                     &copy; 2024-2026
-                    <a href="https://hcnsec.cn" target="_blank"><strong>新疆幻城网安科技有限责任公司</strong></a>
+                    <strong>请在后台填写版权信息</strong>
                 </div>
                 <div class="go-up">
                     <a href="#" rel="go-top">
@@ -117,14 +115,15 @@
 <!-- JavaScripts initializations and stuff -->
 <script type="text/javascript" src="/assets/static/admin/js/httpclient.js"></script>
 <script type="text/javascript" src="/assets/static/plugin/bootstrap-markdown-editor/js/marked.min.js"></script>
+<script type="text/javascript" src="/assets/static/index/js/sanitize.js"></script>
 <script type="text/javascript">
     $(document).ready(function () {
         // Load site config for copyright
         fetch('/api/site-config').then(r=>r.json()).then(c=>{
-            var copyright = c.site_copyright || '新疆幻城网安科技有限责任公司';
+            var copyright = c.site_copyright || '请在后台填写版权信息';
             document.getElementById('meta-author').setAttribute('content', copyright);
-            var footerLink = document.querySelector('.main-footer a');
-            if(footerLink) footerLink.textContent = copyright;
+            var footerText = document.querySelector('.main-footer strong');
+            if(footerText) footerText.textContent = copyright;
         }).catch(function(){});
 
         AjaxForm(
@@ -133,17 +132,11 @@
             "",
             function () {},
             function (data) {
-                // 将字符串解析为 HTML 文档
-                const parser = new DOMParser();
-                const site_doc = parser.parseFromString(marked(data.about_site), 'text/html');
                 const website = document.getElementById('website');
-                website.innerHTML = '';
-                website.appendChild(site_doc.body)
+                website.innerHTML = mcSanitize.sanitizeHtml(marked.parse(data.about_site || ''));
 
                 const about = document.getElementById('about');
-                const author_doc = parser.parseFromString(marked(data.about_author), 'text/html');
-                about.innerHTML = '';
-                about.appendChild(author_doc.body)
+                about.innerHTML = mcSanitize.sanitizeHtml(marked.parse(data.about_author || ''));
 
             },
             function (response) {
@@ -163,12 +156,19 @@
             var html = '';
             d.list.forEach(function(ad){
                 if(ad.content_type==='html'){
-                    html += '<div class="ad-unit" style="margin-bottom:12px;">'+ad.content+'</div>';
+                    html += '<div class="ad-unit" style="margin-bottom:12px;">'+mcSanitize.sanitizeAdHtml(ad.content)+'</div>';
                 } else if(ad.content_type==='image' && ad.image_url){
-                    var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener"><img src="'+ad.image_url+'" style="max-width:100%;border-radius:4px;" alt=""></a>' : '<img src="'+ad.image_url+'" style="max-width:100%;border-radius:4px;" alt="">';
+                    var imageUrl = mcSanitize.safeUrl(ad.image_url);
+                    var linkUrl = mcSanitize.safeUrl(ad.link_url);
+                    if (!imageUrl) {
+                        return;
+                    }
+                    var link = linkUrl ? '<a href="'+linkUrl+'" target="_blank" rel="noopener"><img src="'+imageUrl+'" style="max-width:100%;border-radius:4px;" alt=""></a>' : '<img src="'+imageUrl+'" style="max-width:100%;border-radius:4px;" alt="">';
                     html += '<div class="ad-unit" style="margin-bottom:12px;">'+link+'</div>';
                 } else if(ad.content_type==='text'){
-                    var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener">'+ad.content+'</a>' : ad.content;
+                    var safeText = mcSanitize.escapeHtml(ad.content);
+                    var safeLinkUrl = mcSanitize.safeUrl(ad.link_url);
+                    var link = safeLinkUrl ? '<a href="'+safeLinkUrl+'" target="_blank" rel="noopener">'+safeText+'</a>' : safeText;
                     html += '<div class="ad-unit" style="margin-bottom:12px;padding:12px;background:#fff;border:1px solid #e5e5e5;border-radius:4px;font-size:13px;">'+link+'</div>';
                 }
             });

@@ -6,8 +6,8 @@
 package config
 
 import (
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/service/config"
+	"api-nav/internal/handler"
+	"api-nav/internal/service/config"
 )
 
 type Handler struct {

@@ -12,7 +12,7 @@
 
 ### 1. 下载二进制
 
-从 [Releases](https://github.com/ch3nnn/webstack-go/releases) 下载对应平台的二进制文件。
+使用当前项目自行编译或准备你自己的预编译二进制文件。
 
 ### 2. 准备配置文件
 
@@ -41,11 +41,11 @@ log:
 ### 3. 启动服务
 
 ```bash
-chmod +x webstack-go
-./webstack-go -conf config/prod.yml
+chmod +x api-nav
+./api-nav -conf config/prod.yml
 ```
 
-首次启动会自动创建 SQLite 数据库文件（默认位于 `storage/webstack-go.db`）及表结构。
+首次启动会自动创建 SQLite 数据库文件（默认位于 `storage/api-nav.db`）及表结构。
 
 ### 4. 使用 systemd 守护（Linux）
 
@@ -60,7 +60,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/opt/api-nav
-ExecStart=/opt/api-nav/webstack-go -conf config/prod.yml
+ExecStart=/opt/api-nav/api-nav -conf config/prod.yml
 Restart=on-failure
 RestartSec=5
 
@@ -81,24 +81,24 @@ sudo systemctl start api-nav
 ## 方式二：源码编译部署
 
 ```bash
-git clone https://github.com/ch3nnn/webstack-go.git
-cd webstack-go
+git clone <your-repository-url>
+cd <your-project-directory>
 
 # 安装依赖
 go mod tidy
 
 # 编译
-go build -o ./bin/server ./cmd/server
+go build -o ./bin/api-nav ./cmd/server
 
 # 启动
-./bin/server -conf=config/prod.yml
+./bin/api-nav -conf=config/prod.yml
 ```
 
 ---
 
 ## 方式三：Docker 部署
 
-### 使用官方镜像
+### 使用你的镜像
 
 ```bash
 docker run -d \
@@ -106,7 +106,7 @@ docker run -d \
   --restart always \
   -p 8000:8000 \
   -v $(pwd)/data/storage:/data/app/storage \
-  ch3nnn/webstack-go:latest
+  your-image:latest
 ```
 
 ### 使用 Docker Compose
@@ -116,7 +116,7 @@ version: "3.8"
 
 services:
   api-nav:
-    image: ch3nnn/webstack-go:latest
+    image: your-image:latest
     container_name: api-nav
     restart: always
     ports:
@@ -175,7 +175,7 @@ SQLite 数据库为单文件，直接备份即可：
 
 ```bash
 # 热备份（SQLite 支持读取时备份）
-cp storage/webstack-go.db backup/webstack-go-$(date +%Y%m%d).db
+cp storage/api-nav.db backup/api-nav-$(date +%Y%m%d).db
 ```
 
 建议配合 `cron` 每日自动备份数据库文件。

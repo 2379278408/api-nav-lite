@@ -53,6 +53,7 @@
 <!-- 广告位：投稿页侧边栏 -->
 <div id="ad-submit-sidebar" style="max-width:480px;margin:0 auto 24px;padding:0 24px;"></div>
 
+<script src="/assets/static/index/js/sanitize.js"></script>
 <script>
 (function(){var s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s)})();
 function doSubmit(e) {
@@ -77,12 +78,19 @@ function loadAds(slot, containerId){
         var html = '';
         d.list.forEach(function(ad){
             if(ad.content_type==='html'){
-                html += '<div class="ad-unit" style="margin-bottom:12px;">'+ad.content+'</div>';
+                html += '<div class="ad-unit" style="margin-bottom:12px;">'+mcSanitize.sanitizeAdHtml(ad.content)+'</div>';
             } else if(ad.content_type==='image' && ad.image_url){
-                var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener"><img src="'+ad.image_url+'" style="max-width:100%;border-radius:var(--radius-md);" alt=""></a>' : '<img src="'+ad.image_url+'" style="max-width:100%;border-radius:var(--radius-md);" alt="">';
+                var imageUrl = mcSanitize.safeUrl(ad.image_url);
+                var linkUrl = mcSanitize.safeUrl(ad.link_url);
+                if (!imageUrl) {
+                    return;
+                }
+                var link = linkUrl ? '<a href="'+linkUrl+'" target="_blank" rel="noopener"><img src="'+imageUrl+'" style="max-width:100%;border-radius:var(--radius-md);" alt=""></a>' : '<img src="'+imageUrl+'" style="max-width:100%;border-radius:var(--radius-md);" alt="">';
                 html += '<div class="ad-unit" style="margin-bottom:12px;">'+link+'</div>';
             } else if(ad.content_type==='text'){
-                var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener" style="color:var(--accent);">'+ad.content+'</a>' : ad.content;
+                var text = mcSanitize.escapeHtml(ad.content || '');
+                var safeLinkUrl = mcSanitize.safeUrl(ad.link_url);
+                var link = safeLinkUrl ? '<a href="'+safeLinkUrl+'" target="_blank" rel="noopener" style="color:var(--accent);">'+text+'</a>' : text;
                 html += '<div class="ad-unit" style="margin-bottom:12px;padding:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);font-size:13px;color:var(--text-secondary);">'+link+'</div>';
             }
         });

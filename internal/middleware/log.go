@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/pkg/log"
 )
 
 func RequestLogMiddleware(logger *log.Logger) gin.HandlerFunc {

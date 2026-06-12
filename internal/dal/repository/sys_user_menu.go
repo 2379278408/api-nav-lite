@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
 )
 
 // DefaultSysUserMenuAdmin is used to store the menu information of the admin user DefaultSysMenuAdmin

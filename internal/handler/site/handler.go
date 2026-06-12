@@ -6,8 +6,8 @@
 package site
 
 import (
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/service/site"
+	"api-nav/internal/handler"
+	"api-nav/internal/service/site"
 )
 
 type Handler struct {

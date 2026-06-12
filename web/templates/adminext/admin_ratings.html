@@ -47,6 +47,14 @@
 <script type="text/javascript" src="/assets/static/plugin/jquery-confirm/jquery-confirm.min.js"></script>
 <script>
 var page = 1, pageSize = 20;
+function escapeHtml(value) {
+    return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 function loadRatings() {
     var siteId = $('#filter-site').val();
     var params = 'page=' + page + '&page_size=' + pageSize;
@@ -56,8 +64,8 @@ function loadRatings() {
         (d.list||[]).forEach(function(r) {
             var stars = '';
             for(var i=1;i<=5;i++) stars += i<=r.score?'★':'☆';
-            html += '<tr><td>'+r.id+'</td><td>'+r.site_title+'</td><td>'+(r.visitor_id||'-')+'</td>';
-            html += '<td><span style="color:#f5a623">'+stars+'</span> '+r.score+'</td><td>'+r.created_at+'</td>';
+            html += '<tr><td>'+r.id+'</td><td>'+escapeHtml(r.site_title)+'</td><td>'+escapeHtml(r.visitor_id||'-')+'</td>';
+            html += '<td><span style="color:#f5a623">'+stars+'</span> '+r.score+'</td><td>'+escapeHtml(r.created_at)+'</td>';
             html += '<td style="text-align:center">';
             html += '<button class="btn btn-sm btn-warning m-r-5" onclick="editRating('+r.id+','+r.score+')">编辑</button>';
             html += '<button class="btn btn-sm btn-danger" onclick="deleteRating('+r.id+')">删除</button>';

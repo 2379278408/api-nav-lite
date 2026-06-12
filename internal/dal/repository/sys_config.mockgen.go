@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	model "github.com/ch3nnn/webstack-go/internal/dal/model"
+	model "api-nav/internal/dal/model"
 	gomock "go.uber.org/mock/gomock"
 	gen "gorm.io/gen"
 	field "gorm.io/gen/field"
@@ -181,6 +181,20 @@ func (m *MockISysConfigDao) WhereBySiteTitle(siteTitle string) func(gen.Dao) gen
 func (mr *MockISysConfigDaoMockRecorder) WhereBySiteTitle(siteTitle any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WhereBySiteTitle", reflect.TypeOf((*MockISysConfigDao)(nil).WhereBySiteTitle), siteTitle)
+}
+
+// WhereBySiteURL mocks base method.
+func (m *MockISysConfigDao) WhereBySiteURL(siteURL string) func(gen.Dao) gen.Dao {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WhereBySiteURL", siteURL)
+	ret0, _ := ret[0].(func(gen.Dao) gen.Dao)
+	return ret0
+}
+
+// WhereBySiteURL indicates an expected call of WhereBySiteURL.
+func (mr *MockISysConfigDaoMockRecorder) WhereBySiteURL(siteURL any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WhereBySiteURL", reflect.TypeOf((*MockISysConfigDao)(nil).WhereBySiteURL), siteURL)
 }
 
 // WithContext mocks base method.

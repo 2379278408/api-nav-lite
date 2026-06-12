@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/pkg/config"
+	"api-nav/pkg/log"
 )
 
 func Test_Handler(t *testing.T) {

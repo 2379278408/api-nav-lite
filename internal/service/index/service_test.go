@@ -18,13 +18,13 @@ import (
 	"gorm.io/gen"
 	"gorm.io/gorm"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	s "github.com/ch3nnn/webstack-go/internal/service"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/internal/dal/repository"
+	s "api-nav/internal/service"
+	"api-nav/pkg/config"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 var (

@@ -34,12 +34,20 @@
 <script type="text/javascript" src="/assets/static/admin/js/httpclient.js"></script>
 <script type="text/javascript" src="/assets/static/plugin/jquery-confirm/jquery-confirm.min.js"></script>
 <script>
+function escapeHtml(value){
+    return String(value || '')
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;');
+}
 function loadModels(){
     AjaxForm('GET','/api/admin/models','',function(){},function(d){
         var html='';
         (d.list||[]).forEach(function(m){
             var badge=m.is_used?'badge-success':'badge-secondary';
-            html+='<tr><td>'+m.id+'</td><td>'+m.name+'</td><td>'+(m.provider||'')+'</td><td>'+(m.icon||'')+'</td><td>'+m.sort+'</td>';
+            html+='<tr><td>'+m.id+'</td><td>'+escapeHtml(m.name)+'</td><td>'+escapeHtml(m.provider||'')+'</td><td>'+escapeHtml(m.icon||'')+'</td><td>'+m.sort+'</td>';
             html+='<td><span class="badge '+badge+'">'+(m.is_used?'启用':'禁用')+'</span></td>';
             html+='<td style="text-align:center">';
             html+='<button class="btn btn-sm btn-warning m-r-5" onclick="editModel('+m.id+')">编辑</button>';

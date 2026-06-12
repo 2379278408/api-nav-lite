@@ -163,5 +163,5 @@ curl -X POST http://localhost:8000/api/sites/1/rating \
 curl -X PUT http://localhost:8000/api/admin/config \
   -H "Content-Type: application/json" \
   -H "Token: YOUR_JWT_TOKEN" \
-  -d '{"site_title":"API 导航","site_copyright":"新疆幻城网安科技有限责任公司"}'
+  -d '{"site_title":"API 导航","site_copyright":"你的公司 / 团队 / 项目名称"}'
 ```

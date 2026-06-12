@@ -7,12 +7,15 @@ package user
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,13 +23,13 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/mock/gomock"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/middleware"
-	userservice "github.com/ch3nnn/webstack-go/internal/service/user"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/handler"
+	"api-nav/internal/middleware"
+	userservice "api-nav/internal/service/user"
+	"api-nav/pkg/config"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 var userId = 1
@@ -39,8 +42,22 @@ var j *jwt.JWT
 
 var router *gin.Engine
 
+var trustedProxyCIDRs = []string{"127.0.0.1/32", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}
+
 func performRequest(r http.Handler, method, path string, body *bytes.Buffer) *httptest.ResponseRecorder {
 	req, _ := http.NewRequest(method, path, body)
+	resp := httptest.NewRecorder()
+	r.ServeHTTP(resp, req)
+	return resp
+}
+
+func performFormRequest(r http.Handler, method, path string, form url.Values, remoteAddr string, headers map[string]string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, bytes.NewBufferString(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+	req.RemoteAddr = remoteAddr
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
 	resp := httptest.NewRecorder()
 	r.ServeHTTP(resp, req)
 	return resp
@@ -132,17 +149,128 @@ func TestUserHandler_Login(t *testing.T) {
 	mockUserService.EXPECT().Login(gomock.Any(), &params).Return(&v1.LoginResp{Token: tk}, nil)
 
 	userHandler := NewHandler(hdl, mockUserService)
-	router.POST("/login", userHandler.Login)
+	if err := userHandler.ConfigureSecurity(true, trustedProxyCIDRs); err != nil {
+		t.Fatalf("configure security: %v", err)
+	}
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+	localRouter.POST("/login", userHandler.Login)
 
-	obj := newHttpExcept(t, router).POST("/login").
+	resp := performFormRequest(localRouter, http.MethodPost, "/login", url.Values{
+		"username": []string{params.Username},
+		"password": []string{params.Password},
+	}, "127.0.0.1:1234", map[string]string{"X-Forwarded-Proto": "https"})
+	if resp.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", resp.Code, resp.Body.String())
+	}
+
+	var got v1.LoginResp
+	if err := json.Unmarshal(resp.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if got.Token != tk {
+		t.Fatalf("token = %q, want %q", got.Token, tk)
+	}
+}
+
+func TestUserHandler_Login_AllowsLocalHTTPByDefault(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	params := v1.LoginReq{
+		Username: "admin",
+		Password: "admin",
+	}
+
+	tk := genToken(t)
+	mockUserService := userservice.NewMockService(ctrl)
+	mockUserService.EXPECT().Login(gomock.Any(), &params).Return(&v1.LoginResp{Token: tk}, nil)
+
+	userHandler := NewHandler(hdl, mockUserService)
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+	localRouter.POST("/login", userHandler.Login)
+
+	resp := performFormRequest(localRouter, http.MethodPost, "/login", url.Values{
+		"username": []string{params.Username},
+		"password": []string{params.Password},
+	}, "127.0.0.1:1234", nil)
+	if resp.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", resp.Code, resp.Body.String())
+	}
+	if cookie := resp.Header().Get("Set-Cookie"); strings.Contains(cookie, "Secure") {
+		t.Fatalf("set-cookie = %q, want insecure cookie for local http", cookie)
+	}
+}
+
+func TestUserHandler_Login_RejectsInsecureRequest(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	params := v1.LoginReq{
+		Username: "admin",
+		Password: "admin",
+	}
+
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+
+	mockUserService := userservice.NewMockService(ctrl)
+	userHandler := NewHandler(hdl, mockUserService)
+	if err := userHandler.ConfigureSecurity(true, trustedProxyCIDRs); err != nil {
+		t.Fatalf("configure security: %v", err)
+	}
+	localRouter.POST("/login", userHandler.Login)
+
+	newHttpExcept(t, localRouter).POST("/login").
 		WithHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8").
 		WithForm(params).
 		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object()
+		Status(http.StatusForbidden)
+}
 
-	obj.Value("token").IsEqual(tk)
+func TestUserHandler_Login_RejectsSpoofedForwardedProto(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	params := v1.LoginReq{
+		Username: "admin",
+		Password: "admin",
+	}
+
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+
+	mockUserService := userservice.NewMockService(ctrl)
+	userHandler := NewHandler(hdl, mockUserService)
+	if err := userHandler.ConfigureSecurity(true, trustedProxyCIDRs); err != nil {
+		t.Fatalf("configure security: %v", err)
+	}
+	localRouter.POST("/login", userHandler.Login)
+
+	resp := performFormRequest(localRouter, http.MethodPost, "/login", url.Values{
+		"username": []string{params.Username},
+		"password": []string{params.Password},
+	}, "8.8.8.8:1234", map[string]string{"X-Forwarded-Proto": "https"})
+	if resp.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, body = %s", resp.Code, resp.Body.String())
+	}
 }
 
 func TestUserHandler_Info(t *testing.T) {
@@ -182,17 +310,94 @@ func TestUserHandler_UpdatePassword(t *testing.T) {
 	mockUserService.EXPECT().UpdatePassword(gomock.Any(), req).Return(&v1.UpdatePasswordResp{}, nil)
 
 	userHandler := NewHandler(hdl, mockUserService)
-	router.Use(middleware.StrictAuth(j, logger))
-	router.PUT("/update_password", userHandler.UpdatePassword)
+	if err := userHandler.ConfigureSecurity(true, trustedProxyCIDRs); err != nil {
+		t.Fatalf("configure security: %v", err)
+	}
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+	localRouter.Use(middleware.StrictAuth(j, logger))
+	localRouter.PUT("/update_password", userHandler.UpdatePassword)
 
-	obj := newHttpExcept(t, router).PUT("/update_password").
+	resp := performFormRequest(localRouter, http.MethodPut, "/update_password", url.Values{
+		"old_password": []string{req.OldPassword},
+		"new_password": []string{req.NewPassword},
+	}, "127.0.0.1:1234", map[string]string{
+		"Token":             genToken(t),
+		"X-Forwarded-Proto": "https",
+	})
+	if resp.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
+func TestUserHandler_UpdatePassword_RejectsInsecureRequest(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	req := &v1.UpdatePasswordReq{
+		OldPassword: "admin",
+		NewPassword: "admin",
+	}
+
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+	localRouter.Use(middleware.StrictAuth(j, logger))
+
+	mockUserService := userservice.NewMockService(ctrl)
+	userHandler := NewHandler(hdl, mockUserService)
+	if err := userHandler.ConfigureSecurity(true, trustedProxyCIDRs); err != nil {
+		t.Fatalf("configure security: %v", err)
+	}
+	localRouter.PUT("/update_password", userHandler.UpdatePassword)
+
+	newHttpExcept(t, localRouter).PUT("/update_password").
 		WithHeader("Token", genToken(t)).
 		WithHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8").
 		WithForm(req).
 		Expect().
-		Status(http.StatusOK).
-		JSON().
-		Object()
+		Status(http.StatusForbidden)
+}
 
-	obj.IsEmpty()
+func TestUserHandler_UpdatePassword_RejectsSpoofedForwardedProto(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	req := &v1.UpdatePasswordReq{
+		OldPassword: "admin",
+		NewPassword: "admin",
+	}
+
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+	localRouter.Use(middleware.StrictAuth(j, logger))
+
+	mockUserService := userservice.NewMockService(ctrl)
+	userHandler := NewHandler(hdl, mockUserService)
+	if err := userHandler.ConfigureSecurity(true, trustedProxyCIDRs); err != nil {
+		t.Fatalf("configure security: %v", err)
+	}
+	localRouter.PUT("/update_password", userHandler.UpdatePassword)
+
+	resp := performFormRequest(localRouter, http.MethodPut, "/update_password", url.Values{
+		"old_password": []string{req.OldPassword},
+		"new_password": []string{req.NewPassword},
+	}, "8.8.8.8:1234", map[string]string{
+		"Token":             genToken(t),
+		"X-Forwarded-Proto": "https",
+	})
+	if resp.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, body = %s", resp.Code, resp.Body.String())
+	}
 }

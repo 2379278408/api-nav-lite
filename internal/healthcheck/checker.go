@@ -11,8 +11,8 @@ import (
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/internal/dal/model"
+	"api-nav/pkg/log"
 )
 
 type HealthStatus struct {

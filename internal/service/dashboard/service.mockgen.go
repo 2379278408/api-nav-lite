@@ -12,7 +12,7 @@ package dashboard
 import (
 	reflect "reflect"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
+	v1 "api-nav/api/v1"
 	gin "github.com/gin-gonic/gin"
 	gomock "go.uber.org/mock/gomock"
 )

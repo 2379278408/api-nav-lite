@@ -6,7 +6,7 @@
 
 - 网站标题
 - 站点关键词与描述
-- 网站版权信息（默认为“新疆幻城网安科技有限责任公司”）
+- 网站版权信息（默认为可自定义占位文案）
 - 网站 Logo / Favicon（支持上传图片，自动转 Base64 嵌入）
 - 备案信息与备案管理地址
 
@@ -93,7 +93,7 @@ NewField string `gorm:"column:new_field;type:varchar(100)" json:"new_field"`
 ### 6. 重新编译
 
 ```bash
-go build -o ./bin/server ./cmd/server
+go build -o ./bin/api-nav ./cmd/server
 ```
 
 ---
@@ -155,13 +155,13 @@ func (c *Checker) checkSite(site model.StSite) HealthResult {
 package main
 
 import (
-    "github.com/ch3nnn/webstack-go/internal/dal/model"
+    "<your-module-path>/internal/dal/model"
     "gorm.io/driver/sqlite"
     "gorm.io/gorm"
 )
 
 func main() {
-    db, _ := gorm.Open(sqlite.Open("storage/webstack-go.db"), &gorm.Config{})
+    db, _ := gorm.Open(sqlite.Open("storage/api-nav.db"), &gorm.Config{})
     db.AutoMigrate(&model.SysConfig{})
     // 执行 ALTER TABLE 等操作
 }

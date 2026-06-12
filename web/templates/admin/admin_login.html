@@ -67,7 +67,6 @@
 
 <script type="text/javascript" src="assets/static/admin/js/jquery.min.js"></script>
 <script type="text/javascript" src="assets/static/admin/js/httpclient.js"></script>
-<script type="text/javascript" src="assets/static/admin/js/authorization/md5.min.js"></script>
 <script type="text/javascript" src="assets/static/plugin/jquery-confirm/jquery-confirm.min.js"></script>
 
 <script type="text/javascript">
@@ -110,7 +109,7 @@
 
             const postData = {
                 username: username,
-                password: md5(password),
+                password: password,
             };
 
             AjaxForm(
@@ -119,9 +118,6 @@
                 postData,
                 function () {},
                 function (data) {
-                    let date = new Date();
-                    date.setTime(date.getTime() + 24 * 60 * 60 * 1000); // 24 * 60 * 60 * 1000 表示 24 小时
-                    $.cookie('_login_token_', data.token, {expires: date});
                     location.href = "/admin";
                 },
                 function (response) {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/pkg/log"
 )
 
 func NewGinDefaultServer() *gin.Engine {

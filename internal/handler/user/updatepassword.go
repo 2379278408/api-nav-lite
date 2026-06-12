@@ -10,10 +10,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
+	v1 "api-nav/api/v1"
 )
 
 func (h *Handler) UpdatePassword(ctx *gin.Context) {
+	if !h.isSecureRequest(ctx) {
+		v1.HandleError(ctx, http.StatusForbidden, v1.ErrForbidden, nil)
+		return
+	}
+
 	var req v1.UpdatePasswordReq
 	if err := ctx.ShouldBind(&req); err != nil {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)

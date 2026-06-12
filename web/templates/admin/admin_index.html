@@ -195,6 +195,24 @@
 <script type="text/javascript" src="assets/static/admin/js/perfect-scrollbar.min.js"></script>
 <script type="text/javascript" src="assets/static/admin/js/index.min.js"></script>
 <script type="text/javascript">
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+    function safePath(value) {
+        if (!value || typeof value !== 'string') return '#';
+        if (/^\/[a-zA-Z0-9\-_/]*$/.test(value)) return value;
+        return '#';
+    }
+    function safeIcon(value) {
+        if (!value || typeof value !== 'string') return 'menu';
+        return /^[a-z0-9-]+$/i.test(value) ? value : 'menu';
+    }
     $(document).ready(function () {
         AjaxForm(
             "GET",
@@ -202,7 +220,7 @@
             "",
             function () {},
             function (data) {
-                $("#nickname").html(data.nickname);
+                $("#nickname").text(data.nickname || '');
                 $(".nav-drawer").html("");
                 let li = '<li class="nav-item active"><a class="multitabs" href="/admin/dashboard"><i class="lni lni-bar-chart"></i> <span>仪表盘</span></a></li>';
 
@@ -222,11 +240,12 @@
                         })
                     });
                     $.each(newArr, function (index, value) {
+                        var parentIcon = safeIcon(value.icon);
                         li += '<li class="nav-item nav-item-has-subnav">';
-                        li += '<a href="javascript:void(0)"><i class="lni lni-' + value.icon + '"></i> <span>' + value.name + '</span></a>';
+                        li += '<a href="javascript:void(0)"><i class="lni lni-' + parentIcon + '"></i> <span>' + escapeHtml(value.name) + '</span></a>';
                         li += '<ul class="nav nav-subnav">';
                         value.children.forEach(function (item) {
-                            li += '<li> <a class="multitabs" href="' + item.link + '"> ' + item.name + ' </a> </li>';
+                            li += '<li> <a class="multitabs" href="' + safePath(item.link) + '"> ' + escapeHtml(item.name) + ' </a> </li>';
                         });
                         li += '</ul></li>';
                     });
@@ -248,7 +267,6 @@
                 function () {
                     $.cookie('_nav_url_', '');
                     $.cookie('_nav_title_', '');
-                    $.cookie('_login_token_', '');
 
                     if (window.frames.length !== parent.frames.length) {
                         parent.window.open("/login", '_self');

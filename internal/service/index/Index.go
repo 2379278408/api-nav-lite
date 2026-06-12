@@ -12,10 +12,10 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/internal/i18n"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/internal/i18n"
 )
 
 // buildTree 构建树形结构
@@ -124,10 +124,7 @@ func (s *service) Index(ctx context.Context) (*v1.IndexResp, error) {
 	}
 	// 若数据库为空则提供默认友情链接
 	if len(friendLinks) == 0 {
-		friendLinks = []v1.FriendLink{
-			{Name: "幻城网安科技", URL: "https://hcnsec.cn", Desc: "新疆幻城网安科技有限责任公司官网"},
-			{Name: "公益大模型 API 分发", URL: "https://api.iamhc.cn", Desc: "公益大模型 API 分发平台"},
-		}
+		friendLinks = []v1.FriendLink{}
 	}
 
 	return &v1.IndexResp{

@@ -16,7 +16,7 @@ import (
 
 	"gorm.io/plugin/dbresolver"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
+	"api-nav/internal/dal/model"
 )
 
 func newStCategory(db *gorm.DB, opts ...gen.DOOption) stCategory {

@@ -67,7 +67,7 @@
                 </header>
                 <div class="card-body">
                     <p>项目名称：API 服务商导航</p>
-                    <p>技术支持：<a target="_blank" href="https://hcnsec.cn">新疆幻城网安科技有限责任公司</a></p>
+                    <p>技术支持：请替换为你的团队或项目说明</p>
                     <p>系统状态：<span class="badge badge-success">运行中</span></p>
                 </div>
             </div>
@@ -87,9 +87,8 @@
     </div>
 </div>
 <script type="text/javascript" src="/assets/static/admin/js/jquery.min.js"></script>
-<script type="text/javascript" src="/assets/static/admin/js/jquery.cookie.min.js"></script>
 <script>
-    const eventSource = new EventSource(`/api/admin/dashboard?token=${$.cookie("_login_token_")}`);
+    const eventSource = new EventSource('/api/admin/dashboard');
     eventSource.addEventListener("dashboard", (event) => {
         const data = JSON.parse(event.data);
         document.getElementById("projectVersion").textContent = data.ProjectVersion || "N/A";

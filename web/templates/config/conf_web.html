@@ -37,7 +37,7 @@
                                 </div>
                                 <div class="form-group">
                                     <label>网站版权信息</label>
-                                    <input type="text" class="form-control" id="siteCopyright" placeholder="例如：新疆幻城网安科技有限责任公司"/>
+                                    <input type="text" class="form-control" id="siteCopyright" placeholder="例如：你的公司 / 团队 / 项目名称"/>
                                 </div>
                                 <div class="form-group">
                                     <label>网站Logo</label>
@@ -129,6 +129,7 @@
 <script type="text/javascript" src="/assets/static/admin/js/authorization/md5.min.js"></script>
 <script type="text/javascript" src="/assets/static/plugin/bootstrap-markdown-editor/js/bootstrap-markdown-editor.min.js"></script>
 <script type="text/javascript" src="/assets/static/plugin/bootstrap-markdown-editor/js/marked.min.js"></script>
+<script type="text/javascript" src="/assets/static/index/js/sanitize.js"></script>
 <script type="text/javascript" src="/assets/static/plugin/bootstrap-markdown-editor/js/ace/ace.js"></script>
 <script type="text/javascript">
     // 添加图片预览功能
@@ -221,14 +222,14 @@
                     height: "190px",
                     preview: true,
                     onPreview: function (content, callback) {
-                        callback(marked(content));
+                        callback(mcSanitize.sanitizeHtml(marked.parse(content || '')));
                     }
                 });
                 $('#aboutAuthor').markdownEditor({
                     height: "190px",
                     preview: true,
                     onPreview: function (content, callback) {
-                        callback(marked(content));
+                        callback(mcSanitize.sanitizeHtml(marked.parse(content || '')));
                     }
                 });
             },

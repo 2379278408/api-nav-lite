@@ -41,7 +41,7 @@ type SysConfig struct {
 	// 友情链接（JSON 数组）
 	FriendLinks string `gorm:"column:friend_links;type:text" json:"friend_links"`
 	// 网站版权信息
-	SiteCopyright string `gorm:"column:site_copyright;type:varchar(200);default:'新疆幻城网安科技有限责任公司'" json:"site_copyright"`
+	SiteCopyright string `gorm:"column:site_copyright;type:varchar(200);default:'请在后台填写版权信息'" json:"site_copyright"`
 }
 
 // TableName SysConfig's table name

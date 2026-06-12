@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/pkg/log"
 )
 
 type Handler struct {

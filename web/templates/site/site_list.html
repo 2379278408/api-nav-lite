@@ -100,6 +100,27 @@
 <script type="text/javascript" src="/assets/static/admin/js/utils.js"></script>
 <script type="text/javascript">
     $(document).ready(function () {
+        function escapeHtml(value) {
+            return String(value || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeUrl(value) {
+            const raw = String(value || '').trim();
+            if (!raw) return '';
+            if (/^https?:\/\//i.test(raw)) return raw;
+            return '';
+        }
+
+        function safeBase64Image(value) {
+            const raw = String(value || '').trim();
+            return /^[A-Za-z0-9+/=]+$/.test(raw) ? raw : '';
+        }
+
         // 加载分类选项
         loadCategories();
         // 监听分类选择器的变化
@@ -124,7 +145,7 @@
                     categoryFilter.empty();
                     categoryFilter.append('<option value="">全部分类</option>');
                     $.each(data.list, function (index, category) {
-                        categoryFilter.append('<option value="' + category.id + '">' + category.name + '</option>');
+                        categoryFilter.append($('<option></option>').val(category.id).text(category.name || ''));
                     });
                     categoryFilter.selectpicker('refresh');
                 },
@@ -171,6 +192,14 @@
                         });
                         $(".tbody").html("");
                         $.each(data.list, function (index, value) {
+                            const safeTitle = escapeHtml(value.title);
+                            const safeDescription = escapeHtml(value.description);
+                            const safeCategory = escapeHtml(value.category);
+                            const safeCreatedAt = escapeHtml(value.created_at);
+                            const safeUpdatedAt = escapeHtml(value.updated_at);
+                            const safeURL = safeUrl(value.url);
+                            const safeDisplayURL = escapeHtml(value.url);
+                            const safeIcon = safeBase64Image(value.icon);
                             let showUsedBadge;
                             let optionUsedName;
                             if (value.is_used) {
@@ -188,25 +217,25 @@
 
                             const tr = trHtml +
                                 '<td>' + value.id + '</td>' +
-                                '<td><img class="lozad img-circle" width="30" src="data:image/png;base64,' + value.icon + '" data-loaded="true"></td>' +
-                                '<td class="truncate-text"><span title="' + value.title + '">' + value.title + '</span></td>' +
+                                '<td><img class="lozad img-circle" width="30" src="data:image/png;base64,' + safeIcon + '" data-loaded="true"></td>' +
+                                '<td class="truncate-text"><span title="' + safeTitle + '">' + safeTitle + '</span></td>' +
                                 '<td class="truncate-text">' +
-                                '<a href="' + value.url + '" target="_blank" title="' + value.url + '">' + value.url + '</a>' +
+                                '<a href="' + safeURL + '" target="_blank" rel="noopener" title="' + safeDisplayURL + '">' + safeDisplayURL + '</a>' +
                                 '</td>' +
-                                '<td>' + value.category + '</td>' +
-                                '<td>' + value.created_at + '</td>' +
-                                '<td>' + value.updated_at + '</td>' +
+                                '<td>' + safeCategory + '</td>' +
+                                '<td>' + safeCreatedAt + '</td>' +
+                                '<td>' + safeUpdatedAt + '</td>' +
                                 '<td style="text-align: center;">' + showUsedBadge + '</td>' +
                                 '<td style="text-align: center;">' + value.sort + '</td>' + <!-- 新增排序列 -->
                                 '<td style="text-align: center;">' +
                                 '<div class="btn-group"  id="siteTable">' +
                                 '    <a class="btn btn-xs btn-default btn-sync" href="#!" title=""' +
                                 '                                           data-id="' + value.id + '"' +
-                                '                                           data-title="' + value.title + '"' +
+                                '                                           data-title="' + safeTitle + '"' +
                                 '                                           data-toggle="tooltip" data-original-title="一键同步">一键同步</a>' +
                                 '    <a class="btn btn-xs btn-default btn-detail" href="#!" title=""' +
-                                '                                           data-title="' + value.title + '"' +
-                                '                                           data-description="' + value.description + '"' +
+                                '                                           data-title="' + safeTitle + '"' +
+                                '                                           data-description="' + safeDescription + '"' +
                                 '                                           data-toggle="tooltip" data-original-title="详情">详情</a>' +
                                 '    <a class="btn btn-xs btn-default btn-option" href="#!" title=""' +
                                 '                                           data-id="' + value.id + '"' +
@@ -217,11 +246,11 @@
                                 '                                           data-toggle="tooltip" data-original-title="删除">删除</a>' +
                                 '    <a class="btn btn-xs btn-default btn-update" href="#!" title=""' +
                                 '                                           data-id="' + value.id + '"' +
-                                '                                           data-thumb="' + value.thumb + '"' +
-                                '                                           data-url="' + value.url + '"' +
-                                '                                           data-category="' + value.category + '"' +
-                                '                                           data-title="' + value.title + '"' +
-                                '                                           data-description="' + value.description + '"' +
+                                '                                           data-thumb="' + escapeHtml(value.thumb) + '"' +
+                                '                                           data-url="' + safeDisplayURL + '"' +
+                                '                                           data-category="' + safeCategory + '"' +
+                                '                                           data-title="' + safeTitle + '"' +
+                                '                                           data-description="' + safeDescription + '"' +
                                 '                                           data-category_id="' + value.category_id + '"' +
                                 '                                           data-sort_order="' + value.sort + '"' + <!-- 新增排序数据 -->
                                 '                                           data-toggle="tooltip" data-original-title="编辑">编辑</a>' +
@@ -298,12 +327,12 @@
         $(document).on('click', '.btn-detail', function () {
             const business_title = $(this).attr('data-title');
             const business_description = $(this).attr('data-description');
-            $.alert({
-                title: '详情',
-                content: '名称简介 ：' + business_title + '<br/>描述：' + business_description,
-                type: 'green',
-                animation: 'scale',
-                draggable: true,
+                            $.alert({
+                                title: '详情',
+                                content: '名称简介 ：' + escapeHtml(business_title) + '<br/>描述：' + escapeHtml(business_description),
+                                type: 'green',
+                                animation: 'scale',
+                                draggable: true,
             });
         });
         // 启用/禁用
@@ -433,8 +462,8 @@
             const category_id = $(this).attr('data-category_id');
             const sort = $(this).attr('data-sort_order'); // 获取排序数据
 
-            $.confirm({
-                title: '编辑网站',
+                            $.confirm({
+                                title: '编辑网站',
                 //content: 'url:form.html',  // 也可以采用url形式
                 content: '<div class="form-group p-1 mb-0">' +
                     '<div class="input-group mb-3">' +
@@ -515,7 +544,7 @@
                         sel.empty();
                         if (data.list) {
                             $.each(data.list, function(i, item) {
-                                sel.append('<option value="' + item.id + '">' + item.name + '</option>');
+                                sel.append($('<option></option>').val(item.id).text(item.name || ''));
                             });
                         }
                         // 加载当前网站的标签
@@ -533,7 +562,7 @@
                         sel.empty();
                         if (data.list) {
                             $.each(data.list, function(i, item) {
-                                sel.append('<option value="' + item.id + '">' + item.name + '</option>');
+                                sel.append($('<option></option>').val(item.id).text(item.name || ''));
                             });
                         }
                         // 加载当前网站的模型
@@ -551,7 +580,7 @@
                         sel.empty();
                         if (data.list) {
                             $.each(data.list, function(i, item) {
-                                sel.append('<option value="' + item.id + '">' + item.name + '</option>');
+                                sel.append($('<option></option>').val(item.id).text(item.name || ''));
                             });
                         }
                         // 加载当前网站的支付方式

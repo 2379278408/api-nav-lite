@@ -21,13 +21,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/middleware"
-	configservice "github.com/ch3nnn/webstack-go/internal/service/config"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/handler"
+	"api-nav/internal/middleware"
+	configservice "api-nav/internal/service/config"
+	"api-nav/pkg/config"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 var (

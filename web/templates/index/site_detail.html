@@ -74,7 +74,6 @@
     <div class="logo"><a href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></a></div>
     <nav class="nav-links"><a href="/">首页</a></nav>
     <div class="nav-actions">
-        <a href="https://api.iamhc.cn" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="background:var(--accent);color:#fff;margin-right:8px;">公益API</a>
         <button class="theme-toggle" onclick="toggleTheme()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
         </button>
@@ -88,8 +87,9 @@
 <!-- 广告位：详情页底部 -->
 <div id="ad-site-detail-bottom" style="max-width:900px;margin:0 auto;padding:0 24px 24px;"></div>
 
-<footer class="site-footer"><p>&copy; 2024-2026 <a href="https://hcnsec.cn" target="_blank" rel="noopener">新疆幻城网安科技有限责任公司</a></p></footer>
+<footer class="site-footer"><p>&copy; 2024-2026 <span>请在后台填写版权信息</span></p></footer>
 
+<script src="/assets/static/index/js/sanitize.js"></script>
 <script>
 function toggleTheme(){var h=document.documentElement,c=h.getAttribute('data-theme'),n=c==='dark'?'light':'dark';h.setAttribute('data-theme',n);localStorage.setItem('theme',n)}
 (function(){var s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s);else if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.setAttribute('data-theme','dark')})();
@@ -101,7 +101,7 @@ var siteConfig = {};
 fetch('/api/site-config').then(r=>r.json()).then(c => {
     siteConfig = c;
     if(c.site_copyright) {
-        var footer = document.querySelector('.site-footer a');
+        var footer = document.querySelector('.site-footer span');
         if(footer) footer.textContent = c.site_copyright;
     }
 });
@@ -110,22 +110,25 @@ fetch('/api/sites/' + siteId)
 .then(r => r.json())
 .then(data => {
     var s = data;
-    document.title = s.title + ' - 详情';
+    var safeTitle = mcSanitize.escapeHtml(s.title || '');
+    var safeUrl = mcSanitize.safeUrl(s.url);
+    var safeDesc = mcSanitize.escapeHtml(s.description || '');
+    document.title = (s.title || '') + ' - 详情';
     var html = '<div class="detail-header">';
     html += '<div class="detail-icon">';
     if(s.icon) html += '<img src="data:image/png;base64,' + s.icon + '" alt="">';
     html += '</div><div>';
-    html += '<div class="detail-title">' + s.title + '</div>';
-    html += '<div class="detail-url"><a href="' + s.url + '" target="_blank">' + s.url + '</a></div>';
-    html += '<div class="detail-desc">' + (s.description||'') + '</div>';
+    html += '<div class="detail-title">' + safeTitle + '</div>';
+    html += '<div class="detail-url"><a href="' + safeUrl + '" target="_blank" rel="noopener">' + mcSanitize.escapeHtml(s.url || '') + '</a></div>';
+    html += '<div class="detail-desc">' + safeDesc + '</div>';
     html += '<div class="detail-badges">';
-    if(s.tags) s.tags.forEach(t => { html += '<span class="detail-badge" style="background:'+t.color+'20;color:'+t.color+'">' + t.name + '</span>'; });
+    if(s.tags) s.tags.forEach(t => { html += '<span class="detail-badge" style="background:'+mcSanitize.escapeHtml(t.color || '')+'20;color:'+mcSanitize.escapeHtml(t.color || '')+'">' + mcSanitize.escapeHtml(t.name || '') + '</span>'; });
     if(s.is_featured) html += '<span class="detail-badge" style="background:var(--accent-light);color:var(--accent)">精选</span>';
     if(s.is_recommended) html += '<span class="detail-badge" style="background:#34c75920;color:#34c759">推荐</span>';
     html += '</div></div></div>';
 
     html += '<div class="detail-actions">';
-    html += '<a href="' + s.url + '" target="_blank" class="btn btn-primary">访问网站</a>';
+    html += '<a href="' + safeUrl + '" target="_blank" rel="noopener" class="btn btn-primary">访问网站</a>';
     html += '<span class="btn btn-secondary">' + s.view_count + ' 次浏览</span>';
     html += '</div>';
 
@@ -149,17 +152,17 @@ fetch('/api/sites/' + siteId)
     if(s.supported_models && s.supported_models.length) {
         html += '<h4 style="margin:24px 0 12px;font-weight:600">支持的模型</h4>';
         html += '<div class="model-chips">';
-        s.supported_models.forEach(m => { html += '<span class="model-chip">' + m.name + (m.provider?' ('+m.provider+')':'') + '</span>'; });
+        s.supported_models.forEach(m => { html += '<span class="model-chip">' + mcSanitize.escapeHtml(m.name || '') + (m.provider?' ('+mcSanitize.escapeHtml(m.provider)+')':'') + '</span>'; });
         html += '</div>';
     }
     if(s.content) {
         html += '<h4 style="margin:24px 0 12px;font-weight:600">详细介绍</h4>';
-        html += '<div class="content-md">' + s.content + '</div>';
+        html += '<div class="content-md">' + mcSanitize.sanitizeHtml(s.content) + '</div>';
     }
     if(s.screenshots && s.screenshots.length) {
         html += '<h4 style="margin:24px 0 12px;font-weight:600">截图</h4>';
         html += '<div class="screenshots">';
-        s.screenshots.forEach(src => { html += '<img src="' + src + '" alt="截图" loading="lazy">'; });
+        s.screenshots.forEach(src => { var shot = mcSanitize.safeUrl(src); if (shot) { html += '<img src="' + shot + '" alt="截图" loading="lazy">'; } });
         html += '</div>';
     }
     html += '</div>';
@@ -170,13 +173,13 @@ fetch('/api/sites/' + siteId)
         html += '<table class="pricing-table"><tbody>';
         if(s.pricing_info.rate_multiplier) html += '<tr><th>倍率</th><td>' + s.pricing_info.rate_multiplier + 'x</td></tr>';
         if(s.pricing_info.min_charge) html += '<tr><th>最低充值</th><td>$' + s.pricing_info.min_charge + '</td></tr>';
-        if(s.pricing_info.pricing_note) html += '<tr><th>备注</th><td>' + s.pricing_info.pricing_note + '</td></tr>';
+        if(s.pricing_info.pricing_note) html += '<tr><th>备注</th><td>' + mcSanitize.escapeHtml(s.pricing_info.pricing_note) + '</td></tr>';
         html += '</tbody></table>';
     }
     if(s.payment_methods && s.payment_methods.length) {
         html += '<h4 style="margin:24px 0 12px;font-weight:600">支付方式</h4>';
         html += '<div class="model-chips">';
-        s.payment_methods.forEach(p => { html += '<span class="model-chip">' + p.name + '</span>'; });
+        s.payment_methods.forEach(p => { html += '<span class="model-chip">' + mcSanitize.escapeHtml(p.name || '') + '</span>'; });
         html += '</div>';
     }
     if(!s.pricing_info && (!s.payment_methods||!s.payment_methods.length)) {
@@ -256,11 +259,12 @@ function loadReviews() {
         if(!d.list || !d.list.length) { el.innerHTML = '<p style="text-align:center;color:var(--text-tertiary);padding:20px">暂无评论，来做第一个评价的人吧！</p>'; return; }
         var html = '';
         d.list.forEach(r => {
+            var nickname = r.nickname || '匿名用户';
             html += '<div class="review-item"><div class="review-header">';
-            html += '<div class="review-avatar">' + (r.nickname||'U').charAt(0).toUpperCase() + '</div>';
-            html += '<span class="review-author">' + (r.nickname||'匿名用户') + '</span>';
-            html += '<span class="review-date">' + r.created_at + '</span>';
-            html += '</div><div class="review-content">' + r.content + '</div></div>';
+            html += '<div class="review-avatar">' + mcSanitize.escapeHtml(nickname.charAt(0).toUpperCase()) + '</div>';
+            html += '<span class="review-author">' + mcSanitize.escapeHtml(nickname) + '</span>';
+            html += '<span class="review-date">' + mcSanitize.escapeHtml(r.created_at || '') + '</span>';
+            html += '</div><div class="review-content">' + mcSanitize.escapeHtml(r.content || '') + '</div></div>';
         });
         el.innerHTML = html;
     });
@@ -275,19 +279,25 @@ function loadAds(slot, containerId){
         var html = '';
         d.list.forEach(function(ad){
             if(ad.content_type==='html'){
-                html += '<div class="ad-unit" style="margin-bottom:12px;">'+ad.content+'</div>';
+                html += '<div class="ad-unit" style="margin-bottom:12px;">'+mcSanitize.sanitizeAdHtml(ad.content)+'</div>';
             } else if(ad.content_type==='image' && ad.image_url){
-                var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener"><img src="'+ad.image_url+'" style="max-width:100%;border-radius:8px;" alt="'+escapeHtml(ad.name)+'"></a>' : '<img src="'+ad.image_url+'" style="max-width:100%;border-radius:8px;" alt="'+escapeHtml(ad.name)+'">';
+                var safeImageUrl = mcSanitize.safeUrl(ad.image_url);
+                var safeLinkUrl = mcSanitize.safeUrl(ad.link_url);
+                if (!safeImageUrl) {
+                    return;
+                }
+                var link = safeLinkUrl ? '<a href="'+safeLinkUrl+'" target="_blank" rel="noopener"><img src="'+safeImageUrl+'" style="max-width:100%;border-radius:8px;" alt="'+mcSanitize.escapeHtml(ad.name || '')+'"></a>' : '<img src="'+safeImageUrl+'" style="max-width:100%;border-radius:8px;" alt="'+mcSanitize.escapeHtml(ad.name || '')+'">';
                 html += '<div class="ad-unit" style="margin-bottom:12px;">'+link+'</div>';
             } else if(ad.content_type==='text'){
-                var link = ad.link_url ? '<a href="'+ad.link_url+'" target="_blank" rel="noopener" style="color:var(--accent);">'+escapeHtml(ad.content)+'</a>' : escapeHtml(ad.content);
+                var adText = mcSanitize.escapeHtml(ad.content || '');
+                var adLinkUrl = mcSanitize.safeUrl(ad.link_url);
+                var link = adLinkUrl ? '<a href="'+adLinkUrl+'" target="_blank" rel="noopener" style="color:var(--accent);">'+adText+'</a>' : adText;
                 html += '<div class="ad-unit" style="margin-bottom:12px;padding:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text-secondary);">'+link+'</div>';
             }
         });
         container.innerHTML = html;
     }).catch(function(){});
 }
-function escapeHtml(t){if(!t)return'';return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 loadAds('site_detail_bottom','ad-site-detail-bottom');
 </script>
 </body>

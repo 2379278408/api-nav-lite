@@ -6,8 +6,8 @@
 package index
 
 import (
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/service/index"
+	"api-nav/internal/handler"
+	"api-nav/internal/service/index"
 )
 
 type Handler struct {

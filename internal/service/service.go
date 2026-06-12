@@ -1,9 +1,9 @@
 package service
 
 import (
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/internal/dal/repository"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 type Service struct {

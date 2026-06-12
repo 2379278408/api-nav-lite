@@ -8,6 +8,7 @@ package site
 import (
 	"flag"
 	"mime/multipart"
+	"net/http/httptest"
 	"os"
 	"testing"
 
@@ -20,14 +21,14 @@ import (
 	"gorm.io/gen"
 	"gorm.io/gorm"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	s "github.com/ch3nnn/webstack-go/internal/service"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/internal/dal/repository"
+	s "api-nav/internal/service"
+	"api-nav/pkg/config"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 var (
@@ -76,7 +77,7 @@ func TestSiteService_Delete(t *testing.T) {
 		ID: 1,
 	}
 
-	ctx := &gin.Context{}
+	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
 
 	repo, _ := setupRepository(t)
 	srv := s.NewService(logger, j, repo)
@@ -110,7 +111,7 @@ func TestSiteService_BatchCreate(t *testing.T) {
 		FailSwitch: true,
 	}
 
-	ctx := &gin.Context{}
+	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
 
 	repo, _ := setupRepository(t)
 	srv := s.NewService(logger, j, repo)
@@ -139,10 +140,10 @@ func TestSiteService_BatchCreate(t *testing.T) {
 
 func TestSiteService_Export(t *testing.T) {
 	req := &v1.SiteExportReq{
-		Search:     "webstack-go",
+		Search:     "api-nav",
 		CategoryID: 1,
 	}
-	ctx := &gin.Context{}
+	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
 
 	repo, _ := setupRepository(t)
 	srv := s.NewService(logger, j, repo)
@@ -174,7 +175,7 @@ func TestSiteService_List(t *testing.T) {
 	req := &v1.SiteListReq{
 		Page:       1,
 		PageSize:   1,
-		Search:     "webstack-go",
+		Search:     "api-nav",
 		CategoryID: 1,
 	}
 	ctx := &gin.Context{}
@@ -264,7 +265,7 @@ func TestSiteService_Update(t *testing.T) {
 		Sort:        1,
 	}
 
-	ctx := &gin.Context{}
+	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
 
 	repo, _ := setupRepository(t)
 	srv := s.NewService(logger, j, repo)

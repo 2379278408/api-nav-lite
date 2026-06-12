@@ -2,13 +2,13 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/Pacific73/gorm-cache/cache"
 	"github.com/Pacific73/gorm-cache/config"
-	"github.com/duke-git/lancet/v2/cryptor"
 	"github.com/glebarez/sqlite"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -17,11 +17,12 @@ import (
 	"gorm.io/gen/field"
 	"gorm.io/gorm"
 
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/pkg/gormx"
-	"github.com/ch3nnn/webstack-go/pkg/log"
-	"github.com/ch3nnn/webstack-go/pkg/zapgorm2"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/pkg/gormx"
+	"api-nav/pkg/log"
+	"api-nav/pkg/security"
+	"api-nav/pkg/zapgorm2"
 )
 
 type Repository struct {
@@ -129,6 +130,17 @@ func autoMigrateAndInitialize(db *gorm.DB) {
 		os.Exit(0)
 	}
 
+	if err = rebuildRatingUniqueIndex(db); err != nil {
+		fmt.Println("rating migrate error")
+		os.Exit(0)
+	}
+
+	defaultPassword, err := security.HashPassword(DefaultUPassword)
+	if err != nil {
+		fmt.Println("password hash error")
+		os.Exit(0)
+	}
+
 	_, err = query.SysUser.WithContext(ctx).
 		Where(
 			query.SysUser.ID.Eq(1),
@@ -136,7 +148,7 @@ func autoMigrateAndInitialize(db *gorm.DB) {
 		Attrs(
 			field.Attrs(&model.SysUser{
 				Username: DefaultUname,
-				Password: cryptor.Md5String(DefaultUPassword),
+				Password: defaultPassword,
 				Role:     "admin",
 				Status:   "active",
 			}),
@@ -180,4 +192,85 @@ func autoMigrateAndInitialize(db *gorm.DB) {
 	}
 
 	fmt.Println("success initialize")
+}
+
+func rebuildRatingUniqueIndex(db *gorm.DB) error {
+	var duplicates []struct {
+		SiteID    int
+		VisitorID string
+	}
+	affectedSites := make(map[int]struct{})
+
+	if err := db.Model(&model.StRating{}).
+		Select("site_id, visitor_id").
+		Where("visitor_id <> ''").
+		Group("site_id, visitor_id").
+		Having("COUNT(*) > 1").
+		Scan(&duplicates).Error; err != nil {
+		return err
+	}
+
+	for _, duplicate := range duplicates {
+		var ratings []model.StRating
+		if err := db.Where("site_id = ? AND visitor_id = ?", duplicate.SiteID, duplicate.VisitorID).
+			Order("updated_at DESC, created_at DESC, id DESC").
+			Find(&ratings).Error; err != nil {
+			return err
+		}
+		if len(ratings) < 2 {
+			continue
+		}
+		affectedSites[duplicate.SiteID] = struct{}{}
+
+		keep := ratings[0]
+
+		if err := db.Transaction(func(tx *gorm.DB) error {
+			ids := make([]int, 0, len(ratings)-1)
+			for _, stale := range ratings[1:] {
+				if stale.ID == keep.ID {
+					continue
+				}
+				ids = append(ids, stale.ID)
+			}
+			if len(ids) == 0 {
+				return nil
+			}
+			return tx.Where("id IN ?", ids).Delete(&model.StRating{}).Error
+		}); err != nil {
+			return err
+		}
+	}
+
+	if db.Migrator().HasIndex(&model.StRating{}, "idx_site_visitor") {
+		if err := db.Migrator().DropIndex(&model.StRating{}, "idx_site_visitor"); err != nil {
+			return err
+		}
+	}
+	if err := db.Migrator().CreateIndex(&model.StRating{}, "idx_site_visitor"); err != nil {
+		return err
+	}
+	if !db.Migrator().HasIndex(&model.StRating{}, "idx_site_visitor") {
+		return errors.New("idx_site_visitor not created")
+	}
+
+	for siteID := range affectedSites {
+		var (
+			avgRating   float64
+			ratingCount int64
+		)
+		if err := db.Model(&model.StRating{}).Where("site_id = ?", siteID).Count(&ratingCount).Error; err != nil {
+			return err
+		}
+		if err := db.Model(&model.StRating{}).Where("site_id = ?", siteID).Select("COALESCE(AVG(score), 0)").Scan(&avgRating).Error; err != nil {
+			return err
+		}
+		if err := db.Model(&model.StSite{}).Where("id = ?", siteID).Updates(map[string]interface{}{
+			"avg_rating":   avgRating,
+			"rating_count": ratingCount,
+		}).Error; err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

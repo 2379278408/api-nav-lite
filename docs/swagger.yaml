@@ -1,9 +1,12 @@
 definitions:
-  github_com_ch3nnn_webstack-go_api_v1.CategoryCreateReq:
+  api-nav_api_v1.CategoryCreateReq:
     properties:
       icon:
         description: 图标
         type: string
+      is_used:
+        description: 是否启用 1:是 0:否
+        type: boolean
       level:
         description: 分类等级 1 一级分类  2 二级分类
         type: integer
@@ -13,8 +16,11 @@ definitions:
       parent_id:
         description: 分类父ID
         type: integer
+      sort_id:
+        description: 排序 ID
+        type: integer
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryCreateResp:
+  api-nav_api_v1.CategoryCreateResp:
     properties:
       created_at:
         description: 创建时间
@@ -23,6 +29,7 @@ definitions:
         description: 图标
         type: string
       id:
+        description: 主键ID
         type: integer
       is_used:
         description: 是否启用 1:是 0:否
@@ -31,6 +38,7 @@ definitions:
         description: 分类等级
         type: integer
       parent_id:
+        description: 父级分类ID
         type: integer
       sort:
         description: 排序
@@ -42,7 +50,7 @@ definitions:
         description: 更新时间
         type: string
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteReq:
+  api-nav_api_v1.CategoryDeleteReq:
     properties:
       id:
         description: ID
@@ -50,9 +58,9 @@ definitions:
     required:
     - id
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteResp:
+  api-nav_api_v1.CategoryDeleteResp:
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryDetailReq:
+  api-nav_api_v1.CategoryDetailReq:
     properties:
       id:
         description: ID
@@ -60,7 +68,7 @@ definitions:
     required:
     - id
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryDetailResp:
+  api-nav_api_v1.CategoryDetailResp:
     properties:
       icon:
         description: 图标
@@ -68,14 +76,20 @@ definitions:
       id:
         description: 主键ID
         type: integer
+      is_add:
+        description: 是否新增子分类
+        type: boolean
       name:
         description: 分类名称
         type: string
       pid:
         description: 父类ID
         type: integer
+      sort_id:
+        description: 排序 ID
+        type: integer
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryList:
+  api-nav_api_v1.CategoryList:
     properties:
       icon:
         description: 图标
@@ -84,7 +98,7 @@ definitions:
         description: ID
         type: integer
       is_used:
-        description: 是否启用 1=启用 -1=禁用
+        description: 是否启用 1=启用 0=禁用
         type: boolean
       level:
         description: 分类等级 1 一级分类  2 二级分类
@@ -102,15 +116,15 @@ definitions:
         description: 排序
         type: integer
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryListResp:
+  api-nav_api_v1.CategoryListResp:
     properties:
       list:
         description: 分类列表
         items:
-          $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryList'
+          $ref: '#/definitions/api-nav_api_v1.CategoryList'
         type: array
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateReq:
+  api-nav_api_v1.CategoryUpdateReq:
     properties:
       icon:
         description: 图标
@@ -124,8 +138,8 @@ definitions:
       parent_id:
         description: 父类ID
         type: integer
-      sort:
-        description: 排序
+      sort_id:
+        description: 排序 ID
         type: integer
       used:
         description: 是否启用
@@ -133,7 +147,7 @@ definitions:
     required:
     - id
     type: object
-  github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateResp:
+  api-nav_api_v1.CategoryUpdateResp:
     properties:
       created_at:
         description: 创建时间
@@ -142,6 +156,7 @@ definitions:
         description: 图标
         type: string
       id:
+        description: 主键ID
         type: integer
       is_used:
         description: 是否启用 1:是 0:否
@@ -150,6 +165,7 @@ definitions:
         description: 分类等级
         type: integer
       parent_id:
+        description: 父级分类ID
         type: integer
       sort:
         description: 排序
@@ -164,15 +180,12 @@ definitions:
 host: localhost:8000
 info:
   contact:
-    email: support@swagger.io
+    email: support@example.com
     name: API Support
-    url: http://www.swagger.io/support
-  description: This is a sample server celler server.
+  description: API service provider navigation platform.
   license:
     name: Apache 2.0
-    url: http://www.apache.org/licenses/LICENSE-2.0.html
-  termsOfService: http://swagger.io/terms/
-  title: webstack-go API
+  title: api-nav API
   version: 1.0.0
 paths:
   /api/admin/category:
@@ -186,7 +199,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryListResp'
+            $ref: '#/definitions/api-nav_api_v1.CategoryListResp'
       summary: 列表分类
       tags:
       - 分类模块
@@ -200,14 +213,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryCreateReq'
+          $ref: '#/definitions/api-nav_api_v1.CategoryCreateReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryCreateResp'
+            $ref: '#/definitions/api-nav_api_v1.CategoryCreateResp'
       summary: 新增分类
       tags:
       - 分类模块
@@ -222,14 +235,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteReq'
+          $ref: '#/definitions/api-nav_api_v1.CategoryDeleteReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDeleteResp'
+            $ref: '#/definitions/api-nav_api_v1.CategoryDeleteResp'
       summary: 删除分类
       tags:
       - 分类模块
@@ -243,14 +256,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDetailReq'
+          $ref: '#/definitions/api-nav_api_v1.CategoryDetailReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryDetailResp'
+            $ref: '#/definitions/api-nav_api_v1.CategoryDetailResp'
       summary: 详情分类
       tags:
       - 分类模块
@@ -265,14 +278,14 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateReq'
+          $ref: '#/definitions/api-nav_api_v1.CategoryUpdateReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_ch3nnn_webstack-go_api_v1.CategoryUpdateResp'
+            $ref: '#/definitions/api-nav_api_v1.CategoryUpdateResp'
       summary: 更新分类
       tags:
       - 分类模块

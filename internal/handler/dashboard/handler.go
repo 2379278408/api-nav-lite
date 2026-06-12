@@ -6,8 +6,8 @@
 package dashboard
 
 import (
-	"github.com/ch3nnn/webstack-go/internal/handler"
-	"github.com/ch3nnn/webstack-go/internal/service/dashboard"
+	"api-nav/internal/handler"
+	"api-nav/internal/service/dashboard"
 )
 
 type Handler struct {

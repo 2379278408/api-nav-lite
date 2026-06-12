@@ -19,14 +19,14 @@ import (
 	"gorm.io/gen"
 	"gorm.io/gorm"
 
-	v1 "github.com/ch3nnn/webstack-go/api/v1"
-	"github.com/ch3nnn/webstack-go/internal/dal/model"
-	"github.com/ch3nnn/webstack-go/internal/dal/query"
-	"github.com/ch3nnn/webstack-go/internal/dal/repository"
-	s "github.com/ch3nnn/webstack-go/internal/service"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/jwt"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	v1 "api-nav/api/v1"
+	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
+	"api-nav/internal/dal/repository"
+	s "api-nav/internal/service"
+	"api-nav/pkg/config"
+	"api-nav/pkg/jwt"
+	"api-nav/pkg/log"
 )
 
 var (
@@ -77,8 +77,8 @@ func TestService_Create(t *testing.T) {
 		ID:        1,
 		ParentID:  1,
 		Sort:      1,
-		Title:     "webstack-go",
-		Icon:      "webstack-go",
+		Title:     "api-nav",
+		Icon:      "api-nav",
 		Level:     1,
 		IsUsed:    true,
 		CreatedAt: nil,
@@ -102,8 +102,8 @@ func TestService_Create(t *testing.T) {
 	_, err := categoryService.Create(ctx, &v1.CategoryCreateReq{
 		ParentID: 1,
 		Level:    1,
-		Name:     "webstack-go",
-		Icon:     "webstack-go",
+		Name:     "api-nav",
+		Icon:     "api-nav",
 		IsUsed:   true,
 		SortID:   1,
 	})
@@ -175,8 +175,8 @@ func TestService_Detail(t *testing.T) {
 		ID:       1,
 		ParentID: 1,
 		Sort:     1,
-		Title:    "webstack-go",
-		Icon:     "webstack-go",
+		Title:    "api-nav",
+		Icon:     "api-nav",
 		Level:    1,
 		IsUsed:   false,
 	}
@@ -208,8 +208,8 @@ func TestService_Update(t *testing.T) {
 		ID:       1,
 		ParentID: 1,
 		Sort:     1,
-		Title:    "webstack-go",
-		Icon:     "webstack-go",
+		Title:    "api-nav",
+		Icon:     "api-nav",
 		Level:    1,
 		IsUsed:   false,
 	}

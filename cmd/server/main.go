@@ -7,26 +7,21 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/ch3nnn/webstack-go/cmd/server/wire"
-	"github.com/ch3nnn/webstack-go/pkg/config"
-	"github.com/ch3nnn/webstack-go/pkg/log"
+	"api-nav/cmd/server/wire"
+	"api-nav/pkg/config"
+	"api-nav/pkg/log"
 )
 
-// @title          webstack-go API
+// @title          api-nav API
 // @version         1.0.0
-// @description     This is a sample server celler server.
-// @termsOfService  http://swagger.io/terms/
+// @description     API service provider navigation platform.
 // @contact.name   API Support
-// @contact.url    http://www.swagger.io/support
-// @contact.email  support@swagger.io
+// @contact.email  support@example.com
 // @license.name  Apache 2.0
-// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
 // @host      localhost:8000
 // @securityDefinitions.apiKey Bearer
 // @in header
 // @name Authorization
-// @externalDocs.description  OpenAPI
-// @externalDocs.url          https://swagger.io/resources/open-api/
 func main() {
 	envConf := flag.String("conf", "config/local.yml", "config path, eg: -conf ./config/local.yml")
 	flag.Parse()
