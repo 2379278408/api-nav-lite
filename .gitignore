@@ -1,6 +1,10 @@
 bin/
-storage/logs
+storage/logs/
+storage/*.db
+storage/*.db-*
 .idea
 *.log
+coverage.out
+tmp/
 deploy/docker-compose/conf
 deploy/docker-compose/data

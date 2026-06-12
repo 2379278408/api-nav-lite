@@ -1,6 +1,6 @@
 version: 2
 
-project_name: "webstack-go"
+project_name: "api-nav"
 
 builds:
   - id: default

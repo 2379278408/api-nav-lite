@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run tests
+        run: go test ./...
+
+      - name: Build binary
+        run: go build -o /tmp/api-nav ./cmd/server
+
+      - name: Scan legacy defaults
+        run: |
+          ! git grep -n -E 'github\.com/ch3nnn/webstack-go|\bwebstack-go\b|\bwebstack\b|ch3nnn|hcnsec|api\.iamhc|UA-77253689-1|swagger\.io|github_com_ch3nnn_webstack-go|storage/webstack-go\.db|\./webstack-go\b|Apple Design' -- ':!docs/DELIVERY.md' ':!.github/workflows/ci.yml' ':!scripts/verify-pages.sh'
+
+      - name: Verify Swagger docs are current
+        run: |
+          go install github.com/swaggo/swag/cmd/swag@latest
+          swag init -g cmd/server/main.go -o ./docs --parseDependency
+          git diff --exit-code -- docs/docs.go docs/swagger.json docs/swagger.yaml
+
+      - name: Verify key pages
+        run: |
+          go run ./cmd/server -conf=config/local.yml &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for i in $(seq 1 20); do
+            if curl -sS --max-time 2 http://127.0.0.1:8000/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          bash scripts/verify-pages.sh http://127.0.0.1:8000

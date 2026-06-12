@@ -248,7 +248,7 @@ go run ./cmd/gen
 | 后端框架   | Go 1.22 + Gin                                     |
 | ORM        | GORM + gorm-gen                                   |
 | 数据库     | SQLite（轻量级，零配置）                          |
-| 前端样式   | 纯手写 CSS（Apple Design 风格）                   |
+| 前端样式   | 纯手写 CSS 与响应式模板                           |
 | 模板引擎   | Go html/template + embed.FS                       |
 | 后台 UI    | Light-Year Admin（Bootstrap 4 中文后台模板）      |
 | 认证       | JWT（github.com/golang-jwt/jwt/v5）               |
