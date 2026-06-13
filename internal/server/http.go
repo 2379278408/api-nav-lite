@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
@@ -57,6 +58,18 @@ func NewHTTPServer(
 	if err := userHandler.ConfigureSecurity(conf.GetBool("security.auth.require_https"), trustedProxies); err != nil {
 		panic(err)
 	}
+	loginRateLimit := middleware.NewIPRateLimiter(
+		"login",
+		conf.GetInt("security.rate_limit.login.requests"),
+		time.Duration(conf.GetInt("security.rate_limit.login.window_seconds"))*time.Second,
+		logger,
+	)
+	publicWriteRateLimit := middleware.NewIPRateLimiter(
+		"public-write",
+		conf.GetInt("security.rate_limit.public_write.requests"),
+		time.Duration(conf.GetInt("security.rate_limit.public_write.window_seconds"))*time.Second,
+		logger,
+	)
 	s.MaxMultipartMemory = 32 << 20
 
 	s.StaticFS("/assets", http.FS(assets.Static))
@@ -153,7 +166,7 @@ func NewHTTPServer(
 		// Public (no auth)
 		pub := api.Group("")
 		{
-			pub.POST("/login", userHandler.Login)
+			pub.POST("/login", loginRateLimit, userHandler.Login)
 			pub.GET("/about", indexHandler.About)
 			pub.GET("/sites", publicH.SiteList)
 			pub.GET("/sites/:id", publicH.SiteDetail)
@@ -161,9 +174,9 @@ func NewHTTPServer(
 			pub.GET("/models", publicH.ModelList)
 			pub.GET("/tags", publicH.TagList)
 			pub.GET("/site-config", publicH.GetSiteConfig)
-			pub.POST("/submissions", publicH.SubmitSite)
-			pub.POST("/sites/:id/rating", publicH.SubmitRating)
-			pub.POST("/sites/:id/review", publicH.SubmitReview)
+			pub.POST("/submissions", publicWriteRateLimit, publicH.SubmitSite)
+			pub.POST("/sites/:id/rating", publicWriteRateLimit, publicH.SubmitRating)
+			pub.POST("/sites/:id/review", publicWriteRateLimit, publicH.SubmitReview)
 			// Ads (public)
 			pub.GET("/ads", publicH.AdList)
 		}

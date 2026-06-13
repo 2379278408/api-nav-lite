@@ -7,6 +7,7 @@ package user
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -32,6 +33,9 @@ func (s *service) UpdatePassword(ctx *gin.Context, req *v1.UpdatePasswordReq) (*
 	match, _ := security.VerifyPassword(user.Password, req.OldPassword)
 	if !match {
 		return nil, v1.ErrorUserOldPassword
+	}
+	if strings.TrimSpace(req.NewPassword) == "" {
+		return nil, v1.ErrBadRequest
 	}
 
 	hashed, err := security.HashPassword(req.NewPassword)

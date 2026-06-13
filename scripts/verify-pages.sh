@@ -7,15 +7,26 @@ pages=(
   "/"
   "/about"
   "/submit"
-  "/admin/login"
+  "/login"
+  "/admin"
+  "/admin/config"
+  "/admin/site"
   "/swagger/index.html"
   "/.well-known/mcai-preview-connect-status-detect"
 )
 
 for page in "${pages[@]}"; do
   status="$(curl -sS -o /tmp/api-nav-page-check.html -w '%{http_code}' --max-time 10 "${base_url}${page}")"
-  if [[ "$status" != "200" && "$status" != "404" ]]; then
+  if [[ "$status" != "200" && "$status" != "302" && "$status" != "404" ]]; then
     printf 'Unexpected status %s for %s\n' "$status" "$page" >&2
+    exit 1
+  fi
+done
+
+httpclient_js="$(curl -sS --max-time 10 "${base_url}/assets/static/admin/js/httpclient.js")"
+for required_symbol in "AjaxForm(" "AjaxMultipartForm(" "AjaxFormNoAsync(" "AjaxPostJson("; do
+  if ! printf '%s' "$httpclient_js" | grep -F "$required_symbol" >/dev/null; then
+    printf 'Missing required symbol %s in admin httpclient.js\n' "$required_symbol" >&2
     exit 1
   fi
 done

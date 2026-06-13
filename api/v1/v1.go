@@ -47,11 +47,24 @@ func HandleError(ctx *gin.Context, httpCode int, err error, data interface{}) {
 	if data == nil {
 		data = map[string]string{}
 	}
-	resp := Response{Code: errorCodeMap[err], Message: err.Error(), Data: data}
-	if _, ok := errorCodeMap[ErrSuccess]; !ok {
-		resp = Response{Code: 500, Message: "unknown error", Data: data}
+	message := "unknown error"
+	if err != nil {
+		message = err.Error()
 	}
+	resp := Response{Code: resolveErrorCode(err), Message: message, Data: data}
 	ctx.JSON(httpCode, resp)
+}
+
+func resolveErrorCode(err error) int {
+	if err == nil {
+		return errorCodeMap[ErrSuccess]
+	}
+	for knownErr, code := range errorCodeMap {
+		if errors.Is(err, knownErr) {
+			return code
+		}
+	}
+	return http.StatusInternalServerError
 }
 
 func ErrHandler404(c *gin.Context) {

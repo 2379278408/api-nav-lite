@@ -58,7 +58,7 @@ func (s *service) Export(ctx *gin.Context, req *v1.SiteExportReq) (resp *v1.Site
 		excelFile.SetCellValue(sheetName, "B"+row, siteCategory.StSite.Icon)
 		excelFile.SetCellValue(sheetName, "C"+row, siteCategory.StSite.Title)
 		excelFile.SetCellValue(sheetName, "D"+row, siteCategory.StSite.URL)
-		excelFile.SetCellValue(sheetName, "E"+row, siteCategory.StCategory.Title)
+		excelFile.SetCellValue(sheetName, "E"+row, siteCategory.CategoryTitle)
 		excelFile.SetCellValue(sheetName, "F"+row, siteCategory.StSite.CreatedAt)
 		excelFile.SetCellValue(sheetName, "G"+row, siteCategory.StSite.UpdatedAt)
 		excelFile.SetCellValue(sheetName, "H"+row, siteCategory.StSite.IsUsed)

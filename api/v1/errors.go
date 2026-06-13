@@ -6,6 +6,7 @@ var (
 	ErrUnauthorized        = newError(401, "Unauthorized")
 	ErrForbidden           = newError(403, "Forbidden")
 	ErrNotFound            = newError(404, "Not Found")
+	ErrTooManyRequests     = newError(429, "Too Many Requests")
 	ErrInternalServerError = newError(500, "Internal Server Error")
 	ErrInternalServer      = newError(500, "Internal Server Error")
 )

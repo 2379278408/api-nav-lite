@@ -7,7 +7,7 @@ package site
 
 import (
 	"flag"
-	"mime/multipart"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"testing"
@@ -15,6 +15,7 @@ import (
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/duke-git/lancet/v2/pointer"
 	"github.com/gin-gonic/gin"
+	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 	"gorm.io/driver/mysql"
@@ -53,6 +54,22 @@ func setupRepository(t *testing.T) (*repository.Repository, sqlmock.Sqlmock) {
 	query.SetDefault(db)
 
 	return repository.NewRepository(logger, db), mock
+}
+
+func setupSQLiteRepository(t *testing.T) (*repository.Repository, *gorm.DB) {
+	t.Helper()
+
+	db, err := gorm.Open(sqlite.Open(fmt.Sprintf("file:%s?mode=memory&cache=shared", t.Name())), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("failed to open sqlite connection: %v", err)
+	}
+	query.SetDefault(db)
+
+	if err := db.AutoMigrate(&model.StSite{}, &model.StSiteTag{}, &model.StSitePayment{}); err != nil {
+		t.Fatalf("failed to migrate sqlite schema: %v", err)
+	}
+
+	return repository.NewRepository(logger, db), db
 }
 
 func TestMain(m *testing.M) {
@@ -253,21 +270,74 @@ func TestSiteService_Sync(t *testing.T) {
 }
 
 func TestSiteService_Update(t *testing.T) {
+	gin.SetMode(gin.TestMode)
 	req := &v1.SiteUpdateReq{
 		Id:          1,
-		Icon:        "site",
 		Title:       "site",
-		Url:         "site",
+		Url:         "https://site.example",
 		CategoryId:  1,
 		Description: "site",
 		IsUsed:      pointer.Of(true),
-		File:        &multipart.FileHeader{},
-		Sort:        1,
+		Sort:        pointer.Of(1),
 	}
 
 	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
 
-	repo, _ := setupRepository(t)
+	repo, db := setupSQLiteRepository(t)
+	srv := s.NewService(logger, j, repo)
+	assert.NoError(t, db.Create(&model.StSite{ID: req.Id, Title: "old", URL: "https://old.example", SupportedModels: "[]"}).Error)
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	siteDao := repository.NewMockIStSiteDao(ctrl)
+	categoryDao := repository.NewMockIStCategoryDao(ctrl)
+
+	siteService := NewService(srv, siteDao, categoryDao)
+	_, err := siteService.Update(ctx, req)
+	assert.NoError(t, err)
+
+	var site model.StSite
+	assert.NoError(t, db.First(&site, req.Id).Error)
+	assert.Equal(t, req.Title, site.Title)
+	assert.Equal(t, req.Url, site.URL)
+	assert.Equal(t, req.Description, site.Description)
+	assert.Equal(t, req.CategoryId, site.CategoryID)
+	assert.Equal(t, *req.IsUsed, site.IsUsed)
+	assert.Equal(t, *req.Sort, site.Sort)
+}
+
+func TestSiteService_Update_DoesNotResetSortWhenOmitted(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
+
+	repo, db := setupSQLiteRepository(t)
+	srv := s.NewService(logger, j, repo)
+	assert.NoError(t, db.Create(&model.StSite{ID: 1, Title: "site", URL: "https://example.com", Sort: 9}).Error)
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	siteDao := repository.NewMockIStSiteDao(ctrl)
+	categoryDao := repository.NewMockIStCategoryDao(ctrl)
+
+	req := &v1.SiteUpdateReq{Id: 1, IsUsed: pointer.Of(true)}
+
+	siteService := NewService(srv, siteDao, categoryDao)
+	_, err := siteService.Update(ctx, req)
+	assert.NoError(t, err)
+
+	var site model.StSite
+	assert.NoError(t, db.First(&site, req.Id).Error)
+	assert.Equal(t, 9, site.Sort)
+	assert.True(t, site.IsUsed)
+}
+
+func TestSiteService_Update_ClearsAssociationsWhenExplicitlyEmpty(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
+
+	repo, db := setupSQLiteRepository(t)
 	srv := s.NewService(logger, j, repo)
 
 	ctrl := gomock.NewController(t)
@@ -276,14 +346,77 @@ func TestSiteService_Update(t *testing.T) {
 	siteDao := repository.NewMockIStSiteDao(ctrl)
 	categoryDao := repository.NewMockIStCategoryDao(ctrl)
 
-	siteFunc := repository.NewMockiCustomGenStSiteFunc(ctrl)
-	siteDao.EXPECT().WithContext(gomock.Any()).Return(siteFunc)
-	siteDao.EXPECT().WhereByID(gomock.Any()).Return(func(dao gen.Dao) gen.Dao {
-		return dao
-	})
-	siteFunc.EXPECT().Update(gomock.Any(), gomock.Any()).Return(int64(1), nil)
+	empty := ""
+	req := &v1.SiteUpdateReq{
+		Id:               1,
+		TagIDs:           &empty,
+		ModelIDs:         &empty,
+		PaymentMethodIDs: &empty,
+	}
+
+	assert.NoError(t, db.Create(&model.StSite{ID: req.Id, Title: "site", URL: "https://example.com"}).Error)
+	assert.NoError(t, db.Create(&model.StSiteTag{SiteID: req.Id, TagID: 1}).Error)
+	assert.NoError(t, db.Create(&model.StSitePayment{SiteID: req.Id, PaymentMethodID: 1}).Error)
 
 	siteService := NewService(srv, siteDao, categoryDao)
 	_, err := siteService.Update(ctx, req)
 	assert.NoError(t, err)
+
+	var site model.StSite
+	assert.NoError(t, db.First(&site, req.Id).Error)
+	assert.Equal(t, "[]", site.SupportedModels)
+
+	var tagCount int64
+	assert.NoError(t, db.Model(&model.StSiteTag{}).Where("site_id = ?", req.Id).Count(&tagCount).Error)
+	assert.Zero(t, tagCount)
+
+	var paymentCount int64
+	assert.NoError(t, db.Model(&model.StSitePayment{}).Where("site_id = ?", req.Id).Count(&paymentCount).Error)
+	assert.Zero(t, paymentCount)
+}
+
+func TestSiteService_Update_RollsBackAssociationsOnFailure(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	ctx := &gin.Context{Request: httptest.NewRequest("PUT", "/site/1", nil)}
+
+	repo, db := setupSQLiteRepository(t)
+	srv := s.NewService(logger, j, repo)
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	siteDao := repository.NewMockIStSiteDao(ctrl)
+	categoryDao := repository.NewMockIStCategoryDao(ctrl)
+
+	tagIDs := "2"
+	paymentMethodIDs := "9"
+	req := &v1.SiteUpdateReq{
+		Id:               1,
+		Title:            "updated",
+		TagIDs:           &tagIDs,
+		PaymentMethodIDs: &paymentMethodIDs,
+	}
+
+	assert.NoError(t, db.Create(&model.StSite{ID: req.Id, Title: "original", URL: "https://example.com", SupportedModels: "[]"}).Error)
+	assert.NoError(t, db.Create(&model.StSiteTag{SiteID: req.Id, TagID: 1}).Error)
+	assert.NoError(t, db.Create(&model.StSitePayment{SiteID: req.Id, PaymentMethodID: 1}).Error)
+	assert.NoError(t, db.Exec(`CREATE TRIGGER fail_site_payment_insert BEFORE INSERT ON st_site_payment BEGIN SELECT RAISE(ABORT, 'blocked'); END;`).Error)
+
+	siteService := NewService(srv, siteDao, categoryDao)
+	_, err := siteService.Update(ctx, req)
+	assert.Error(t, err)
+
+	var site model.StSite
+	assert.NoError(t, db.First(&site, req.Id).Error)
+	assert.Equal(t, "original", site.Title)
+
+	var tags []model.StSiteTag
+	assert.NoError(t, db.Where("site_id = ?", req.Id).Find(&tags).Error)
+	assert.Len(t, tags, 1)
+	assert.Equal(t, 1, tags[0].TagID)
+
+	var payments []model.StSitePayment
+	assert.NoError(t, db.Where("site_id = ?", req.Id).Find(&payments).Error)
+	assert.Len(t, payments, 1)
+	assert.Equal(t, 1, payments[0].PaymentMethodID)
 }

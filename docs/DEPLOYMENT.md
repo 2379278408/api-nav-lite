@@ -19,29 +19,29 @@
 创建 `config/prod.yml`：
 
 ```yaml
-app:
-  name: api-nav
-  version: 2.0.0
-  env: prod
+env: prod
 
 http:
-  addr: 0.0.0.0:8000
+  host: 0.0.0.0
+  port: 8000
 
-jwt:
-  secret: YOUR_STRONG_SECRET_HERE   # 务必修改！
-  expiration: 86400
+security:
+  jwt:
+    key: ""
 
 log:
-  level: info
-  filename: storage/logs/app.log
+  log_level: info
+  log_file_name: ./storage/logs/server.log
 ```
 
-> **安全提示**：`jwt.secret` 必须使用强随机字符串，否则存在 token 被伪造的风险。
+> **安全提示**：生产环境通过环境变量 `API_NAV_SECURITY_JWT_KEY` 注入强随机 JWT 密钥。应用在生产环境下会校验该值并拒绝使用内置默认值启动。
 
 ### 3. 启动服务
 
 ```bash
 chmod +x api-nav
+export API_NAV_SECURITY_JWT_KEY="replace-with-a-strong-random-secret"
+
 ./api-nav -conf config/prod.yml
 ```
 
@@ -60,6 +60,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/opt/api-nav
+Environment=API_NAV_SECURITY_JWT_KEY=replace-with-a-strong-random-secret
 ExecStart=/opt/api-nav/api-nav -conf config/prod.yml
 Restart=on-failure
 RestartSec=5
@@ -91,6 +92,8 @@ go mod tidy
 go build -o ./bin/api-nav ./cmd/server
 
 # 启动
+export API_NAV_SECURITY_JWT_KEY="replace-with-a-strong-random-secret"
+
 ./bin/api-nav -conf=config/prod.yml
 ```
 

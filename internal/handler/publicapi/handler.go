@@ -2,13 +2,18 @@ package publicapi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -35,6 +40,12 @@ func (h *Handler) SiteList(ctx *gin.Context) {
 
 	if req.PageSize > 100 {
 		req.PageSize = 100
+	}
+	if req.Page < 1 {
+		req.Page = 1
+	}
+	if req.PageSize < 1 {
+		req.PageSize = 20
 	}
 
 	query := h.db.Model(&model.StSite{}).Where("is_used = ?", true).Where("deleted_at IS NULL")
@@ -111,13 +122,13 @@ func (h *Handler) SiteDetail(ctx *gin.Context) {
 		return
 	}
 
-	var site model.StSite
-	if err := h.db.First(&site, id).Error; err != nil {
+	site, err := h.findPublicSite(id)
+	if err != nil {
 		v1.HandleError(ctx, http.StatusNotFound, v1.ErrNotFound, nil)
 		return
 	}
 
-	h.db.Model(&site).UpdateColumn("view_count", gorm.Expr("view_count + 1"))
+	h.db.Model(site).UpdateColumn("view_count", gorm.Expr("view_count + 1"))
 
 	categoryMap := h.getCategoryMap()
 
@@ -219,28 +230,41 @@ func (h *Handler) SubmitRating(ctx *gin.Context) {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
 		return
 	}
+	if _, err := h.findPublicSite(siteID); err != nil {
+		h.logPublicWrite(ctx, "submit_rating", "site_not_found", zap.Int("site_id", siteID))
+		v1.HandleError(ctx, http.StatusNotFound, v1.ErrNotFound, nil)
+		return
+	}
 
 	var config model.SysConfig
 	h.db.First(&config)
 
 	if !config.AllowAnonymousRating {
+		h.logPublicWrite(ctx, "submit_rating", "rejected_ratings_disabled", zap.Int("site_id", siteID))
 		v1.HandleError(ctx, http.StatusUnauthorized, v1.ErrUnauthorized, nil)
 		return
 	}
 
 	var req v1.SubmitRatingReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
+		h.logPublicWrite(ctx, "submit_rating", "bad_request", zap.Int("site_id", siteID))
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
 		return
 	}
 
 	if req.Score < 1 || req.Score > 5 {
+		h.logPublicWrite(ctx, "submit_rating", "rejected_score_out_of_range", zap.Int("site_id", siteID))
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
 		return
 	}
 
 	// Use visitor IP as identifier for anonymous rating dedup
-	visitorID := ctx.ClientIP()
+	visitorID := strings.TrimSpace(ctx.ClientIP())
+	if visitorID == "" {
+		h.logPublicWrite(ctx, "submit_rating", "rejected_missing_client_ip", zap.Int("site_id", siteID))
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 
 	now := time.Now()
 	if err := h.db.Clauses(clause.OnConflict{
@@ -277,6 +301,7 @@ func (h *Handler) SubmitRating(ctx *gin.Context) {
 		AvgRating:   math.Round(avgRating*10) / 10,
 		RatingCount: int(ratingCount),
 	})
+	h.logPublicWrite(ctx, "submit_rating", "updated", zap.Int("site_id", siteID), zap.Int("score", req.Score))
 }
 
 func (h *Handler) SubmitReview(ctx *gin.Context) {
@@ -285,17 +310,35 @@ func (h *Handler) SubmitReview(ctx *gin.Context) {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
 		return
 	}
+	if _, err := h.findPublicSite(siteID); err != nil {
+		v1.HandleError(ctx, http.StatusNotFound, v1.ErrNotFound, nil)
+		return
+	}
 
 	var config model.SysConfig
 	h.db.First(&config)
 
 	if !config.AllowAnonymousReview {
+		h.logPublicWrite(ctx, "submit_review", "rejected_reviews_disabled")
 		v1.HandleError(ctx, http.StatusUnauthorized, v1.ErrUnauthorized, nil)
 		return
 	}
 
 	var req v1.SubmitReviewReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
+		h.logPublicWrite(ctx, "submit_review", "bad_request")
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	req.Nickname = strings.TrimSpace(req.Nickname)
+	req.Content = strings.TrimSpace(req.Content)
+	if utf8.RuneCountInString(req.Content) < 10 {
+		h.logPublicWrite(ctx, "submit_review", "rejected_content_too_short", zap.Int("site_id", siteID))
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	if h.hasRecentDuplicateReview(siteID, req.Nickname, req.Content, 10*time.Minute) {
+		h.logPublicWrite(ctx, "submit_review", "rejected_duplicate", zap.Int("site_id", siteID))
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
 		return
 	}
@@ -315,6 +358,7 @@ func (h *Handler) SubmitReview(ctx *gin.Context) {
 		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
 		return
 	}
+	h.logPublicWrite(ctx, "submit_review", "created", zap.Int("site_id", siteID), zap.Int("review_id", review.ID))
 
 	v1.HandleSuccess(ctx, v1.SubmitReviewResp{
 		ID:      review.ID,
@@ -329,9 +373,20 @@ func (h *Handler) ReviewList(ctx *gin.Context) {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
 		return
 	}
+	if _, err := h.findPublicSite(siteID); err != nil {
+		h.logPublicWrite(ctx, "list_reviews", "site_not_found", zap.Int("site_id", siteID))
+		v1.HandleError(ctx, http.StatusNotFound, v1.ErrNotFound, nil)
+		return
+	}
 
 	var req v1.ReviewListReq
 	ctx.ShouldBindQuery(&req)
+	if req.Page < 1 {
+		req.Page = 1
+	}
+	if req.PageSize < 1 {
+		req.PageSize = 10
+	}
 	if req.PageSize > 50 {
 		req.PageSize = 50
 	}
@@ -403,18 +458,36 @@ func (h *Handler) SubmitSite(ctx *gin.Context) {
 	var config model.SysConfig
 	h.db.First(&config)
 	if !config.AllowSubmission {
+		h.logPublicWrite(ctx, "submit_site", "rejected_submissions_disabled")
 		v1.HandleError(ctx, http.StatusForbidden, v1.ErrBadRequest, nil)
 		return
 	}
 
 	var req struct {
-		URL         string `json:"url" binding:"required"`
-		Title       string `json:"title"`
-		Description string `json:"description"`
+		URL         string `json:"url" binding:"required,max=2048"`
+		Title       string `json:"title" binding:"max=255"`
+		Description string `json:"description" binding:"max=4000"`
 		CategoryID  int    `json:"category_id"`
-		Contact     string `json:"contact"`
+		Contact     string `json:"contact" binding:"max=255"`
 	}
 	if err := ctx.ShouldBindJSON(&req); err != nil {
+		h.logPublicWrite(ctx, "submit_site", "bad_request")
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	req.URL = strings.TrimSpace(req.URL)
+	req.Title = strings.TrimSpace(req.Title)
+	req.Description = strings.TrimSpace(req.Description)
+	req.Contact = strings.TrimSpace(req.Contact)
+	normalizedURL, err := normalizePublicURL(req.URL)
+	if err != nil {
+		h.logPublicWrite(ctx, "submit_site", "rejected_invalid_url")
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	req.URL = normalizedURL
+	if h.hasRecentDuplicateSubmission(req.URL, 24*time.Hour) {
+		h.logPublicWrite(ctx, "submit_site", "rejected_duplicate", zap.String("url", req.URL))
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
 		return
 	}
@@ -436,6 +509,7 @@ func (h *Handler) SubmitSite(ctx *gin.Context) {
 		v1.HandleError(ctx, http.StatusInternalServerError, v1.ErrInternalServer, nil)
 		return
 	}
+	h.logPublicWrite(ctx, "submit_site", "created", zap.Int("submission_id", sub.ID), zap.String("url", req.URL))
 
 	v1.HandleSuccess(ctx, map[string]interface{}{"id": sub.ID, "status": "pending"})
 }
@@ -527,4 +601,55 @@ func safeSortOrder(order string) string {
 		return "DESC"
 	}
 	return "ASC"
+}
+
+func (h *Handler) findPublicSite(id int) (*model.StSite, error) {
+	var site model.StSite
+	if err := h.db.Where("id = ? AND is_used = ? AND deleted_at IS NULL", id, true).First(&site).Error; err != nil {
+		return nil, err
+	}
+	return &site, nil
+}
+
+func normalizePublicURL(raw string) (string, error) {
+	parsed, err := url.ParseRequestURI(raw)
+	if err != nil {
+		return "", err
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return "", errors.New("unsupported scheme")
+	}
+	if strings.TrimSpace(parsed.Host) == "" {
+		return "", errors.New("missing host")
+	}
+	parsed.Scheme = strings.ToLower(parsed.Scheme)
+	parsed.Host = strings.ToLower(parsed.Host)
+	parsed.Fragment = ""
+	return parsed.String(), nil
+}
+
+func (h *Handler) hasRecentDuplicateReview(siteID int, nickname, content string, window time.Duration) bool {
+	var existing model.StReview
+	err := h.db.Where("site_id = ? AND nickname = ? AND content = ? AND deleted_at IS NULL AND created_at >= ?", siteID, nickname, content, time.Now().Add(-window)).First(&existing).Error
+	return err == nil
+}
+
+func (h *Handler) hasRecentDuplicateSubmission(rawURL string, window time.Duration) bool {
+	var existing model.StSubmission
+	err := h.db.Where("url = ? AND deleted_at IS NULL AND created_at >= ? AND status IN ?", rawURL, time.Now().Add(-window), []string{"pending", "approved"}).First(&existing).Error
+	return err == nil
+}
+
+func (h *Handler) logPublicWrite(ctx *gin.Context, action, outcome string, fields ...zap.Field) {
+	if h == nil || h.logger == nil || ctx == nil || ctx.Request == nil {
+		return
+	}
+	baseFields := []zap.Field{
+		zap.String("action", action),
+		zap.String("outcome", outcome),
+		zap.String("client_ip", ctx.ClientIP()),
+		zap.String("path", ctx.FullPath()),
+	}
+	baseFields = append(baseFields, fields...)
+	h.logger.Info("public write audit", baseFields...)
 }

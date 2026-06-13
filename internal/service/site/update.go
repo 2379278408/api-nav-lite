@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	v1 "api-nav/api/v1"
 	"api-nav/internal/dal/model"
@@ -66,52 +67,78 @@ func (s *service) Update(ctx *gin.Context, req *v1.SiteUpdateReq) (resp *v1.Site
 		column := gormx.ColumnName(query.StSite.IsUsed)
 		update[column] = req.IsUsed
 	}
-	if req.Sort >= 0 {
+	if req.Sort != nil && *req.Sort >= 0 {
 		column := gormx.ColumnName(query.StSite.Sort)
-		update[column] = req.Sort
+		update[column] = *req.Sort
 	}
 
-	_, err = s.siteRepository.WithContext(ctx).Update(update, s.siteRepository.WhereByID(req.Id))
+	tagIDs := parsePositiveIDsCSV(req.TagIDs)
+	modelIDs := parsePositiveIDsCSV(req.ModelIDs)
+	paymentMethodIDs := parsePositiveIDsCSV(req.PaymentMethodIDs)
+
+	db := query.StSite.WithContext(ctx.Request.Context()).UnderlyingDB()
+	err = db.Transaction(func(tx *gorm.DB) error {
+		freshTx := func() *gorm.DB {
+			return tx.Session(&gorm.Session{NewDB: true})
+		}
+
+		if len(update) > 0 {
+			if err := freshTx().Model(&model.StSite{}).Where("id = ?", req.Id).Updates(update).Error; err != nil {
+				return err
+			}
+		}
+
+		if req.TagIDs != nil {
+			if err := freshTx().Model(&model.StSiteTag{}).Where("site_id = ?", req.Id).Delete(&model.StSiteTag{}).Error; err != nil {
+				return err
+			}
+			for _, tagID := range tagIDs {
+				if err := freshTx().Create(&model.StSiteTag{SiteID: req.Id, TagID: tagID}).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		if req.ModelIDs != nil {
+			jsonData, err := json.Marshal(modelIDs)
+			if err != nil {
+				return err
+			}
+			if err := freshTx().Model(&model.StSite{}).Where("id = ?", req.Id).Update("supported_models", string(jsonData)).Error; err != nil {
+				return err
+			}
+		}
+
+		if req.PaymentMethodIDs != nil {
+			if err := freshTx().Model(&model.StSitePayment{}).Where("site_id = ?", req.Id).Delete(&model.StSitePayment{}).Error; err != nil {
+				return err
+			}
+			for _, paymentMethodID := range paymentMethodIDs {
+				if err := freshTx().Create(&model.StSitePayment{SiteID: req.Id, PaymentMethodID: paymentMethodID}).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	db := query.StSite.WithContext(ctx.Request.Context()).UnderlyingDB()
-
-	// Update tag associations
-	if req.TagIDs != "" {
-		db.Where("site_id = ?", req.Id).Delete(&model.StSiteTag{})
-		for _, idStr := range strings.Split(req.TagIDs, ",") {
-			tagID, _ := strconv.Atoi(strings.TrimSpace(idStr))
-			if tagID > 0 {
-				db.Table("st_site_tag").Create(&map[string]interface{}{"site_id": req.Id, "tag_id": tagID})
-			}
-		}
-	}
-
-	// Update model associations (stored as JSON in supported_models column)
-	if req.ModelIDs != "" {
-		var modelIDs []int
-		for _, idStr := range strings.Split(req.ModelIDs, ",") {
-			mid, _ := strconv.Atoi(strings.TrimSpace(idStr))
-			if mid > 0 {
-				modelIDs = append(modelIDs, mid)
-			}
-		}
-		jsonData, _ := json.Marshal(modelIDs)
-		db.Table("st_site").Where("id = ?", req.Id).Update("supported_models", string(jsonData))
-	}
-
-	// Update payment method associations
-	if req.PaymentMethodIDs != "" {
-		db.Where("site_id = ?", req.Id).Delete(&model.StSitePayment{})
-		for _, idStr := range strings.Split(req.PaymentMethodIDs, ",") {
-			pmID, _ := strconv.Atoi(strings.TrimSpace(idStr))
-			if pmID > 0 {
-				db.Table("st_site_payment").Create(&map[string]interface{}{"site_id": req.Id, "payment_method_id": pmID})
-			}
-		}
-	}
-
 	return &v1.SiteUpdateResp{ID: req.Id}, nil
+}
+
+func parsePositiveIDsCSV(raw *string) []int {
+	if raw == nil {
+		return nil
+	}
+	ids := make([]int, 0)
+	for _, idStr := range strings.Split(*raw, ",") {
+		id, _ := strconv.Atoi(strings.TrimSpace(idStr))
+		if id > 0 {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }

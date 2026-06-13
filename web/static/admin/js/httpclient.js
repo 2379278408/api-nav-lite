@@ -1,1 +1,94 @@
-document.write('<script type="text/javascript" src="/assets/static/admin/js/authorization/ksort.js"><\/script>'),document.write('<script type="text/javascript" src="/assets/static/admin/js/authorization/crypto-js.min.js"><\/script>'),document.write('<script type="text/javascript" src="/assets/static/admin/js/authorization/hmac-sha256.js"><\/script>'),document.write('<script type="text/javascript" src="/assets/static/admin/js/authorization/enc-base64.min.js"><\/script>'),document.write('<script type="text/javascript" src="/assets/static/admin/js/jquery.cookie.min.js"><\/script>'),document.write(`<div style="display:none"><script type="text/javascript">document.write(unescape("%3Cspan id='cnzz_stat_icon_1279911342'%3E%3C/span%3E%3Cscript src='https://v1.cnzz.com/z_stat.php%3Fid%3D1279911342%26' type='text/javascript'%3E%3C/script%3E"));<\/script></div>`);function GenerateAuthorization(e,a,o){let i="admin",r="12878dd962115106db6d",t=new Date,n=t.getFullYear()+"-"+(t.getMonth()+1>=10?t.getMonth()+1:"0"+(t.getMonth()+1))+"-"+(t.getDate()<10?"0"+t.getDate():t.getDate())+" "+(t.getHours()<10?"0"+t.getHours():t.getHours())+":"+(t.getMinutes()<10?"0"+t.getMinutes():t.getMinutes())+":"+(t.getSeconds()<10?"0"+t.getSeconds():t.getSeconds()),s=decodeURIComponent(jQuery.param(ksort(o))),c=e+"|"+a.toUpperCase()+"|"+s+"|"+n,p=CryptoJS.enc.Base64.stringify(CryptoJS.HmacSHA256(c,r));return{authorization:i+" "+p,date:n}}function IsJson(e){if(typeof e=="string")try{let a=JSON.parse(e);return!!(typeof a=="object"&&a)}catch(a){return console.log("error\uFF1A"+e+"!!!"+a),!1}console.log("It is not a string!")}function AjaxError(e){let a=e.status,o=e.responseText;if(a===401){window.frames.length!==parent.frames.length?parent.window.open("/login","_self"):window.open("/login","_self");return}if(IsJson(e.responseText)){const i=JSON.parse(e.responseText);a=i.code,o=i.message}$.alert({title:"\u9519\u8BEF\u63D0\u793A",icon:"mdi mdi-alert",type:"red",content:"\u9519\u8BEF\u7801\uFF1A"+a+"<br/>\u9519\u8BEF\u4FE1\u606F\uFF1A"+o})}function AjaxForm(e,a,o,i,r,t){let n=GenerateAuthorization(a,e,o);$.ajax({url:a,type:e,data:o,headers:{"Content-Type":"application/x-www-form-urlencoded; charset=utf-8",Authorization:n.authorization,"Authorization-Date":n.date,Token:$.cookie("_login_token_")},beforeSend:i,success:r,error:t})}function AjaxMultipartForm(e,a,o,i,r,t){let n=GenerateAuthorization(a,e,o);$.ajax({url:a,type:e,data:o,cache:!1,processData:!1,contentType:!1,headers:{Authorization:n.authorization,"Authorization-Date":n.date,Token:$.cookie("_login_token_")},beforeSend:i,success:r,error:t})}function AjaxFormNoAsync(e,a,o,i,r,t){let n=GenerateAuthorization(a,e,o);$.ajax({url:a,type:e,data:o,async:!1,headers:{"Content-Type":"application/x-www-form-urlencoded; charset=utf-8",Authorization:n.authorization,"Authorization-Date":n.date,Token:$.cookie("_login_token_")},beforeSend:i,success:r,error:t})}function AjaxPostJson(e,a,o,i,r){let t=GenerateAuthorization(e,"POST",a);$.ajax({url:e,type:"POST",data:JSON.stringify(a),headers:{"Content-Type":"application/json; charset=utf-8",Authorization:t.authorization,"Authorization-Date":t.date,Token:$.cookie("_login_token_")},beforeSend:o,success:i,error:r})}
+document.write('<script type="text/javascript" src="/assets/static/admin/js/jquery.cookie.min.js"><\/script>');
+
+function IsJson(value) {
+    if (typeof value !== 'string') {
+        return false;
+    }
+    try {
+        var parsed = JSON.parse(value);
+        return typeof parsed === 'object' && parsed !== null;
+    } catch (err) {
+        return false;
+    }
+}
+
+function AjaxError(response) {
+    var status = response.status;
+    var message = response.responseText;
+
+    if (status === 401) {
+        if (window.frames.length !== parent.frames.length) {
+            parent.window.open('/login', '_self');
+        } else {
+            window.open('/login', '_self');
+        }
+        return;
+    }
+
+    if (IsJson(response.responseText)) {
+        var payload = JSON.parse(response.responseText);
+        status = payload.code;
+        message = payload.message;
+    }
+
+    $.alert({
+        title: '错误提示',
+        icon: 'mdi mdi-alert',
+        type: 'red',
+        content: '错误码：' + status + '<br/>详细信息：' + message,
+    });
+}
+
+function AjaxForm(method, url, data, beforeSend, success, error) {
+    $.ajax({
+        type: method,
+        url: url,
+        data: data,
+        xhrFields: {withCredentials: true},
+        beforeSend: beforeSend,
+        success: success,
+        error: error,
+    });
+}
+
+function AjaxMultipartForm(method, url, data, beforeSend, success, error) {
+    $.ajax({
+        type: method,
+        url: url,
+        data: data,
+        cache: false,
+        processData: false,
+        contentType: false,
+        xhrFields: {withCredentials: true},
+        beforeSend: beforeSend,
+        success: success,
+        error: error,
+    });
+}
+
+function AjaxFormNoAsync(method, url, data, beforeSend, success, error) {
+    $.ajax({
+        type: method,
+        url: url,
+        data: data,
+        async: false,
+        xhrFields: {withCredentials: true},
+        beforeSend: beforeSend,
+        success: success,
+        error: error,
+    });
+}
+
+function AjaxPostJson(url, data, beforeSend, success, error) {
+    $.ajax({
+        type: 'POST',
+        url: url,
+        data: JSON.stringify(data),
+        contentType: 'application/json',
+        processData: false,
+        xhrFields: {withCredentials: true},
+        beforeSend: beforeSend,
+        success: success,
+        error: error,
+    });
+}

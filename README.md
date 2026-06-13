@@ -74,6 +74,8 @@
 准备好当前仓库编译出的二进制文件后运行：
 
 ```bash
+export API_NAV_SECURITY_JWT_KEY="replace-with-a-strong-random-secret"
+
 ./api-nav -conf config/prod.yml
 ```
 
@@ -89,10 +91,21 @@ go mod tidy
 go build -o ./bin/api-nav ./cmd/server
 
 # 3. 首次启动（自动生成 SQLite 数据库与表结构）
+export API_NAV_SECURITY_JWT_KEY="replace-with-a-strong-random-secret"
+
 ./bin/api-nav -conf=config/prod.yml
 ```
 
 默认监听 `0.0.0.0:8000`，浏览器访问 http://127.0.0.1:8000。
+
+生产环境支持使用环境变量覆盖配置项，命名规则为 `API_NAV_<DOT_KEY>`，例如：
+
+```bash
+export API_NAV_SECURITY_JWT_KEY="replace-with-a-strong-random-secret"
+export API_NAV_HTTP_PORT="8080"
+```
+
+`config/prod.yml` 中的 `security.jwt.key` 需要通过环境变量注入，应用在生产环境下会拒绝使用内置默认值启动。
 
 如需在 HTTPS 反向代理后强制后台登录与改密只走加密链路，可在 `config/prod.yml` 中开启：
 
@@ -188,21 +201,19 @@ project-root/
 `config/prod.yml` 示例：
 
 ```yaml
-app:
-  name: api-nav
-  version: 2.0.0
-  env: prod
+env: prod
 
 http:
-  addr: 0.0.0.0:8000
+  host: 0.0.0.0
+  port: 8000
 
-jwt:
-  secret: your-secret-key-here   # 请修改！用于 JWT 签名
-  expiration: 86400              # Token 有效期（秒）
+security:
+  jwt:
+    key: ""
 
 log:
-  level: info
-  filename: storage/logs/app.log
+  log_level: info
+  log_file_name: ./storage/logs/server.log
 ```
 
 ---

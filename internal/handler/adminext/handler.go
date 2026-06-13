@@ -17,9 +17,9 @@ import (
 )
 
 type Handler struct {
-	db       *gorm.DB
-	logger   *log.Logger
-	checker  *healthcheck.Checker
+	db      *gorm.DB
+	logger  *log.Logger
+	checker *healthcheck.Checker
 }
 
 func NewHandler(db *gorm.DB, logger *log.Logger) *Handler {
@@ -34,7 +34,11 @@ func (h *Handler) SetChecker(c *healthcheck.Checker) {
 
 func (h *Handler) ReviewList(ctx *gin.Context) {
 	var req v1.AdminReviewListReq
-	ctx.ShouldBindQuery(&req)
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	applyPaginationBounds(&req.Page, &req.PageSize, 20, 100)
 
 	query := h.db.Model(&model.StReview{}).Where("deleted_at IS NULL")
 	if req.Status != "" {
@@ -73,13 +77,17 @@ func (h *Handler) ReviewList(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, v1.AdminReviewListResp{
-		List: list,
+		List:       list,
 		Pagination: v1.SiteLisPagination{Total: total, CurrentPage: req.Page, PerPageCount: req.PageSize},
 	})
 }
 
 func (h *Handler) ReviewUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req v1.AdminReviewUpdateReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
@@ -111,9 +119,16 @@ func (h *Handler) ReviewUpdate(ctx *gin.Context) {
 // Rating management
 
 func (h *Handler) RatingList(ctx *gin.Context) {
-	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("page_size", "20"))
-	siteID, _ := strconv.Atoi(ctx.DefaultQuery("site_id", "0"))
+	page, pageSize, ok := parsePaginationQuery(ctx, 20, 100)
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
+	siteID, ok := parseOptionalNonNegativeQueryInt(ctx, "site_id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 
 	query := h.db.Model(&model.StRating{})
 	if siteID > 0 {
@@ -144,13 +159,17 @@ func (h *Handler) RatingList(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, v1.AdminRatingListResp{
-		List: list,
+		List:       list,
 		Pagination: v1.SiteLisPagination{Total: total, CurrentPage: page, PerPageCount: pageSize},
 	})
 }
 
 func (h *Handler) RatingUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req v1.AdminRatingUpdateReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
@@ -168,7 +187,11 @@ func (h *Handler) RatingUpdate(ctx *gin.Context) {
 }
 
 func (h *Handler) RatingDelete(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 
 	var rating model.StRating
 	h.db.First(&rating, id)
@@ -194,8 +217,11 @@ func (h *Handler) recalcSiteRating(siteID int) {
 // User management (admin-only users)
 
 func (h *Handler) UserList(ctx *gin.Context) {
-	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("page_size", "20"))
+	page, pageSize, ok := parsePaginationQuery(ctx, 20, 100)
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 
 	query := h.db.Model(&model.SysUser{}).Where("deleted_at IS NULL")
 
@@ -227,7 +253,11 @@ func (h *Handler) UserList(ctx *gin.Context) {
 }
 
 func (h *Handler) UserUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req struct {
 		Status string `json:"status" binding:"required,oneof=active banned"`
 	}
@@ -266,7 +296,11 @@ func (h *Handler) ModelCreate(ctx *gin.Context) {
 }
 
 func (h *Handler) ModelUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req v1.DictUpdateReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
@@ -281,7 +315,11 @@ func (h *Handler) ModelUpdate(ctx *gin.Context) {
 }
 
 func (h *Handler) ModelDelete(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	now := time.Now()
 	h.db.Model(&model.StModel{}).Where("id = ?", id).Update("deleted_at", &now)
 	v1.HandleSuccess(ctx, v1.DictDeleteResp{})
@@ -310,9 +348,16 @@ func (h *Handler) TagCreate(ctx *gin.Context) {
 }
 
 func (h *Handler) TagUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req v1.DictUpdateReq
-	ctx.ShouldBindJSON(&req)
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	updates := map[string]interface{}{"name": req.Name, "color": req.Color, "sort": req.Sort}
 	if req.IsUsed != nil {
 		updates["is_used"] = *req.IsUsed
@@ -322,7 +367,11 @@ func (h *Handler) TagUpdate(ctx *gin.Context) {
 }
 
 func (h *Handler) TagDelete(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	now := time.Now()
 	h.db.Model(&model.StTag{}).Where("id = ?", id).Update("deleted_at", &now)
 	h.db.Where("tag_id = ?", id).Delete(&model.StSiteTag{})
@@ -341,7 +390,10 @@ func (h *Handler) PaymentMethodList(ctx *gin.Context) {
 
 func (h *Handler) PaymentMethodCreate(ctx *gin.Context) {
 	var req v1.DictCreateReq
-	ctx.ShouldBindJSON(&req)
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	now := time.Now()
 	p := model.StPaymentMethod{Name: req.Name, Icon: req.Icon, Sort: req.Sort, IsUsed: req.IsUsed, CreatedAt: &now, UpdatedAt: &now}
 	h.db.Create(&p)
@@ -349,9 +401,16 @@ func (h *Handler) PaymentMethodCreate(ctx *gin.Context) {
 }
 
 func (h *Handler) PaymentMethodUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req v1.DictUpdateReq
-	ctx.ShouldBindJSON(&req)
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	updates := map[string]interface{}{"name": req.Name, "icon": req.Icon, "sort": req.Sort}
 	if req.IsUsed != nil {
 		updates["is_used"] = *req.IsUsed
@@ -361,7 +420,11 @@ func (h *Handler) PaymentMethodUpdate(ctx *gin.Context) {
 }
 
 func (h *Handler) PaymentMethodDelete(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	now := time.Now()
 	h.db.Model(&model.StPaymentMethod{}).Where("id = ?", id).Update("deleted_at", &now)
 	h.db.Where("payment_method_id = ?", id).Delete(&model.StSitePayment{})
@@ -371,8 +434,11 @@ func (h *Handler) PaymentMethodDelete(ctx *gin.Context) {
 // Submission management
 
 func (h *Handler) SubmissionList(ctx *gin.Context) {
-	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
-	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("page_size", "20"))
+	page, pageSize, ok := parsePaginationQuery(ctx, 20, 100)
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	status := ctx.Query("status")
 
 	query := h.db.Model(&model.StSubmission{}).Where("deleted_at IS NULL")
@@ -416,9 +482,13 @@ func (h *Handler) SubmissionList(ctx *gin.Context) {
 }
 
 func (h *Handler) SubmissionUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req struct {
-		Status    string `json:"status" binding:"required"`
+		Status    string `json:"status" binding:"required,oneof=approved rejected pending"`
 		AdminNote string `json:"admin_note"`
 	}
 	if err := ctx.ShouldBindJSON(&req); err != nil {
@@ -684,10 +754,11 @@ func (h *Handler) UpdateFriendLinks(ctx *gin.Context) {
 
 func (h *Handler) AdList(ctx *gin.Context) {
 	var req v1.AdListReq
-	ctx.ShouldBindQuery(&req)
-	if req.PageSize > 100 {
-		req.PageSize = 100
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
 	}
+	applyPaginationBounds(&req.Page, &req.PageSize, 20, 100)
 
 	query := h.db.Model(&model.StAd{}).Where("deleted_at IS NULL")
 	if req.Slot != "" {
@@ -709,7 +780,7 @@ func (h *Handler) AdList(ctx *gin.Context) {
 	}
 
 	v1.HandleSuccess(ctx, v1.AdListResp{
-		List: list,
+		List:       list,
 		Pagination: v1.SiteLisPagination{Total: total, CurrentPage: req.Page, PerPageCount: req.PageSize},
 	})
 }
@@ -753,7 +824,11 @@ func (h *Handler) AdCreate(ctx *gin.Context) {
 }
 
 func (h *Handler) AdUpdate(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	var req v1.AdUpdateReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
@@ -797,7 +872,11 @@ func (h *Handler) AdUpdate(ctx *gin.Context) {
 }
 
 func (h *Handler) AdDelete(ctx *gin.Context) {
-	id, _ := strconv.Atoi(ctx.Param("id"))
+	id, ok := parsePositiveIDParam(ctx, "id")
+	if !ok {
+		v1.HandleError(ctx, http.StatusBadRequest, v1.ErrBadRequest, nil)
+		return
+	}
 	now := time.Now()
 	h.db.Model(&model.StAd{}).Where("id = ?", id).Update("deleted_at", &now)
 	v1.HandleSuccess(ctx, v1.AdDeleteResp{})
@@ -825,4 +904,46 @@ func adToItem(a model.StAd) v1.AdItem {
 		item.CreatedAt = a.CreatedAt.Format(time.DateTime)
 	}
 	return item
+}
+
+func parsePositiveIDParam(ctx *gin.Context, key string) (int, bool) {
+	id, err := strconv.Atoi(ctx.Param(key))
+	if err != nil || id <= 0 {
+		return 0, false
+	}
+	return id, true
+}
+
+func parsePaginationQuery(ctx *gin.Context, defaultPageSize, maxPageSize int) (int, int, bool) {
+	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
+	if err != nil {
+		return 0, 0, false
+	}
+	pageSize, err := strconv.Atoi(ctx.DefaultQuery("page_size", strconv.Itoa(defaultPageSize)))
+	if err != nil {
+		return 0, 0, false
+	}
+	applyPaginationBounds(&page, &pageSize, defaultPageSize, maxPageSize)
+	return page, pageSize, true
+}
+
+func applyPaginationBounds(page, pageSize *int, defaultPageSize, maxPageSize int) {
+	if *page < 1 {
+		*page = 1
+	}
+	if *pageSize < 1 {
+		*pageSize = defaultPageSize
+	}
+	if *pageSize > maxPageSize {
+		*pageSize = maxPageSize
+	}
+}
+
+func parseOptionalNonNegativeQueryInt(ctx *gin.Context, key string) (int, bool) {
+	value := ctx.DefaultQuery(key, "0")
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed < 0 {
+		return 0, false
+	}
+	return parsed, true
 }

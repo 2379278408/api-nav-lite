@@ -24,7 +24,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("open sqlite: %v", err)
 	}
 
-	if err := db.AutoMigrate(&model.SysConfig{}, &model.StSite{}, &model.StRating{}); err != nil {
+	if err := db.AutoMigrate(&model.SysConfig{}, &model.StSite{}, &model.StRating{}, &model.StReview{}, &model.StSubmission{}); err != nil {
 		t.Fatalf("migrate sqlite: %v", err)
 	}
 
@@ -114,5 +114,154 @@ func TestSubmitRating_RejectsOutOfRangeScore(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("rating rows = %d, want 0", count)
+	}
+}
+
+func TestSiteDetail_HidesDisabledSite(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Create(&model.StSite{ID: 2, Title: "Hidden", URL: "https://hidden.example", IsUsed: false}).Error; err != nil {
+		t.Fatalf("seed hidden site: %v", err)
+	}
+
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.GET("/api/public/sites/:id", handler.SiteDetail)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/public/sites/2", nil)
+	resp := httptest.NewRecorder()
+	router.ServeHTTP(resp, req)
+
+	if resp.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
+func TestSubmitReview_RejectsDisabledSite(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Model(&model.SysConfig{}).Where("id = ?", 1).Update("allow_anonymous_review", true).Error; err != nil {
+		t.Fatalf("enable review: %v", err)
+	}
+	if err := db.Create(&model.StSite{ID: 3, Title: "Hidden", URL: "https://hidden.example", IsUsed: false}).Error; err != nil {
+		t.Fatalf("seed hidden site: %v", err)
+	}
+
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.POST("/api/public/sites/:id/review", handler.SubmitReview)
+
+	resp := performJSONRequest(router, http.MethodPost, "/api/public/sites/3/review", v1.SubmitReviewReq{
+		Nickname: "tester",
+		Content:  "this review should be rejected",
+	}, "1.1.1.1:1234")
+	if resp.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404, body = %s", resp.Code, resp.Body.String())
+	}
+
+	var count int64
+	if err := db.Model(&model.StReview{}).Count(&count).Error; err != nil {
+		t.Fatalf("count reviews: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("review rows = %d, want 0", count)
+	}
+}
+
+func TestReviewList_HidesDisabledSite(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Create(&model.StSite{ID: 4, Title: "Hidden", URL: "https://hidden.example", IsUsed: false}).Error; err != nil {
+		t.Fatalf("seed hidden site: %v", err)
+	}
+	if err := db.Create(&model.StReview{SiteID: 4, Nickname: "tester", Content: "approved review", Status: "approved"}).Error; err != nil {
+		t.Fatalf("seed review: %v", err)
+	}
+
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.GET("/api/public/sites/:id/reviews", handler.ReviewList)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/public/sites/4/reviews", nil)
+	resp := httptest.NewRecorder()
+	router.ServeHTTP(resp, req)
+
+	if resp.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
+func TestSubmitReview_RejectsWhitespaceOnlyContent(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Model(&model.SysConfig{}).Where("id = ?", 1).Update("allow_anonymous_review", true).Error; err != nil {
+		t.Fatalf("enable review: %v", err)
+	}
+
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.POST("/api/public/sites/:id/review", handler.SubmitReview)
+
+	resp := performJSONRequest(router, http.MethodPost, "/api/public/sites/1/review", v1.SubmitReviewReq{
+		Nickname: "tester",
+		Content:  "          ",
+	}, "1.1.1.1:1234")
+	if resp.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400, body = %s", resp.Code, resp.Body.String())
+	}
+
+	var count int64
+	if err := db.Model(&model.StReview{}).Count(&count).Error; err != nil {
+		t.Fatalf("count reviews: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("review rows = %d, want 0", count)
+	}
+}
+
+func TestSubmitReview_RejectsRecentDuplicate(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Model(&model.SysConfig{}).Where("id = ?", 1).Update("allow_anonymous_review", true).Error; err != nil {
+		t.Fatalf("enable review: %v", err)
+	}
+	if err := db.Create(&model.StReview{SiteID: 1, Nickname: "tester", Content: "duplicate review content", Status: "pending"}).Error; err != nil {
+		t.Fatalf("seed review: %v", err)
+	}
+
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.POST("/api/public/sites/:id/review", handler.SubmitReview)
+
+	resp := performJSONRequest(router, http.MethodPost, "/api/public/sites/1/review", v1.SubmitReviewReq{
+		Nickname: "tester",
+		Content:  "duplicate review content",
+	}, "1.1.1.1:1234")
+	if resp.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
+func TestSubmitSite_RejectsRecentDuplicateNormalizedURL(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Model(&model.SysConfig{}).Where("id = ?", 1).Update("allow_submission", true).Error; err != nil {
+		t.Fatalf("enable submission: %v", err)
+	}
+	if err := db.Create(&model.StSubmission{URL: "https://example.com/path", Title: "existing", Status: "pending"}).Error; err != nil {
+		t.Fatalf("seed submission: %v", err)
+	}
+
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.POST("/api/public/submissions", handler.SubmitSite)
+
+	resp := performJSONRequest(router, http.MethodPost, "/api/public/submissions", map[string]any{
+		"url":         "HTTPS://EXAMPLE.COM/path",
+		"title":       "new",
+		"description": "new submission",
+	}, "1.1.1.1:1234")
+	if resp.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400, body = %s", resp.Code, resp.Body.String())
 	}
 }

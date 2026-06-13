@@ -12,7 +12,9 @@ import (
 	lumberjack "gopkg.in/natefinch/lumberjack.v2"
 )
 
-const ctxLoggerKey = "zapLogger"
+type contextKey string
+
+const ctxLoggerKey contextKey = "zapLogger"
 
 type Logger struct {
 	*zap.Logger

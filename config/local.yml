@@ -5,6 +5,13 @@ http:
 security:
   jwt:
     key: QQYnRFerJTSEcrfB89fw8prOaObmrch8
+  rate_limit:
+    login:
+      requests: 5
+      window_seconds: 60
+    public_write:
+      requests: 20
+      window_seconds: 60
 data:
   db:
     user:

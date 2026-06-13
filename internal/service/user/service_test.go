@@ -230,6 +230,16 @@ func TestService_UpdatePassword(t *testing.T) {
 	// 断言
 	assert.Error(t, err)
 	assert.Empty(t, resp)
+
+	userDao.EXPECT().WithContext(gomock.Any()).Return(userFunc)
+	userDao.EXPECT().WhereByID(user.ID).Return(func(dao gen.Dao) gen.Dao {
+		return dao.Where(query.SysUser.ID.Eq(user.ID))
+	})
+	userFunc.EXPECT().FindOne(gomock.Any()).Return(user, nil)
+
+	resp, err = userService.UpdatePassword(ctx, &v1.UpdatePasswordReq{OldPassword: "admin", NewPassword: "   "})
+	assert.ErrorIs(t, err, v1.ErrBadRequest)
+	assert.Empty(t, resp)
 }
 
 func TestSysUserDao_FindOne(t *testing.T) {

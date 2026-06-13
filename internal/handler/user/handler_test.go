@@ -44,13 +44,6 @@ var router *gin.Engine
 
 var trustedProxyCIDRs = []string{"127.0.0.1/32", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}
 
-func performRequest(r http.Handler, method, path string, body *bytes.Buffer) *httptest.ResponseRecorder {
-	req, _ := http.NewRequest(method, path, body)
-	resp := httptest.NewRecorder()
-	r.ServeHTTP(resp, req)
-	return resp
-}
-
 func performFormRequest(r http.Handler, method, path string, form url.Values, remoteAddr string, headers map[string]string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, bytes.NewBufferString(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
@@ -269,6 +262,37 @@ func TestUserHandler_Login_RejectsSpoofedForwardedProto(t *testing.T) {
 		"password": []string{params.Password},
 	}, "8.8.8.8:1234", map[string]string{"X-Forwarded-Proto": "https"})
 	if resp.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
+func TestUserHandler_UpdatePassword_RejectsEmptyNewPassword(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+	localRouter.Use(middleware.StrictAuth(j, logger))
+
+	mockUserService := userservice.NewMockService(ctrl)
+	userHandler := NewHandler(hdl, mockUserService)
+	if err := userHandler.ConfigureSecurity(true, trustedProxyCIDRs); err != nil {
+		t.Fatalf("configure security: %v", err)
+	}
+	localRouter.PUT("/update_password", userHandler.UpdatePassword)
+
+	resp := performFormRequest(localRouter, http.MethodPut, "/update_password", url.Values{
+		"old_password": []string{"admin"},
+		"new_password": []string{""},
+	}, "127.0.0.1:1234", map[string]string{
+		"Token":             genToken(t),
+		"X-Forwarded-Proto": "https",
+	})
+	if resp.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, body = %s", resp.Code, resp.Body.String())
 	}
 }

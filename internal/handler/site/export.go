@@ -35,6 +35,4 @@ func (h *Handler) Export(ctx *gin.Context) {
 		v1.HandleError(ctx, http.StatusInternalServerError, err, nil)
 		return
 	}
-
-	return
 }

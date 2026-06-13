@@ -43,7 +43,7 @@ type (
 type (
 	SiteCategory struct {
 		model.StSite
-		model.StCategory
+		CategoryTitle string `gorm:"column:category_title"`
 	}
 )
 
@@ -81,7 +81,7 @@ func (d *customStSiteDao) FindSiteCategoryWithPage(page, pageSize int, result an
 	return d.stSiteDo.
 		Select(
 			field.NewAsterisk(query.StSite.TableName()),
-			field.NewAsterisk(query.StCategory.TableName()),
+			query.StCategory.Title.As("category_title"),
 		).
 		LeftJoin(
 			query.StCategory,
