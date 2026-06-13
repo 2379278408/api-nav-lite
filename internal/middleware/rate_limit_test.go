@@ -30,6 +30,24 @@ func TestIPRateLimiter_BlocksAfterLimit(t *testing.T) {
 	}
 }
 
+func TestRateLimiter_CleansExpiredEntries(t *testing.T) {
+	limiter := newRateLimiter("test", 1, 10*time.Millisecond, nil)
+	now := time.Now()
+	limiter.entries["expired:test"] = &rateLimitEntry{windowStart: now.Add(-20 * time.Millisecond), count: 1}
+	limiter.entries["fresh:test"] = &rateLimitEntry{windowStart: now, count: 1}
+
+	limiter.mu.Lock()
+	limiter.cleanupExpiredLocked(now)
+	limiter.mu.Unlock()
+
+	if _, ok := limiter.entries["expired:test"]; ok {
+		t.Fatalf("expired entry still present after cleanup")
+	}
+	if _, ok := limiter.entries["fresh:test"]; !ok {
+		t.Fatalf("fresh entry removed during cleanup")
+	}
+}
+
 func performRateLimitRequest(router *gin.Engine) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/login", nil)
 	req.RemoteAddr = "1.1.1.1:1234"

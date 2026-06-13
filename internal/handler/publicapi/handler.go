@@ -61,7 +61,7 @@ func (h *Handler) SiteList(ctx *gin.Context) {
 		query = query.Where("id IN (SELECT site_id FROM st_site_tag WHERE tag_id = ?)", req.TagID)
 	}
 	if req.ModelID > 0 {
-		query = query.Where("supported_models LIKE ?", fmt.Sprintf("%%%d%%", req.ModelID))
+		query = applySupportedModelFilter(query, req.ModelID)
 	}
 
 	var total int64
@@ -601,6 +601,24 @@ func safeSortOrder(order string) string {
 		return "DESC"
 	}
 	return "ASC"
+}
+
+func applySupportedModelFilter(query *gorm.DB, modelID int) *gorm.DB {
+	if query == nil || modelID <= 0 {
+		return query
+	}
+	modelToken := strconv.Itoa(modelID)
+	exact := fmt.Sprintf("[%s]", modelToken)
+	prefix := fmt.Sprintf("[%s,%%", modelToken)
+	middle := fmt.Sprintf("%%,%s,%%", modelToken)
+	suffix := fmt.Sprintf("%%,%s]", modelToken)
+	return query.Where(
+		"supported_models = ? OR supported_models LIKE ? OR supported_models LIKE ? OR supported_models LIKE ?",
+		exact,
+		prefix,
+		middle,
+		suffix,
+	)
 }
 
 func (h *Handler) findPublicSite(id int) (*model.StSite, error) {

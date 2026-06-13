@@ -18,15 +18,21 @@ type rateLimitEntry struct {
 }
 
 type rateLimiter struct {
-	mu      sync.Mutex
-	entries map[string]*rateLimitEntry
-	limit   int
-	window  time.Duration
-	name    string
-	logger  *log.Logger
+	mu              sync.Mutex
+	entries         map[string]*rateLimitEntry
+	limit           int
+	window          time.Duration
+	name            string
+	logger          *log.Logger
+	lastCleanup     time.Time
+	cleanupInterval time.Duration
 }
 
 func NewIPRateLimiter(name string, limit int, window time.Duration, logger *log.Logger) gin.HandlerFunc {
+	return newRateLimiter(name, limit, window, logger).handle
+}
+
+func newRateLimiter(name string, limit int, window time.Duration, logger *log.Logger) *rateLimiter {
 	if limit <= 0 {
 		limit = 5
 	}
@@ -34,15 +40,14 @@ func NewIPRateLimiter(name string, limit int, window time.Duration, logger *log.
 		window = time.Minute
 	}
 
-	limiter := &rateLimiter{
-		entries: make(map[string]*rateLimitEntry),
-		limit:   limit,
-		window:  window,
-		name:    name,
-		logger:  logger,
+	return &rateLimiter{
+		entries:         make(map[string]*rateLimitEntry),
+		limit:           limit,
+		window:          window,
+		name:            name,
+		logger:          logger,
+		cleanupInterval: window,
 	}
-
-	return limiter.handle
 }
 
 func (l *rateLimiter) handle(ctx *gin.Context) {
@@ -55,6 +60,9 @@ func (l *rateLimiter) handle(ctx *gin.Context) {
 	now := time.Now()
 
 	l.mu.Lock()
+	if l.shouldCleanup(now) {
+		l.cleanupExpiredLocked(now)
+	}
 	entry, ok := l.entries[key]
 	if !ok || now.Sub(entry.windowStart) >= l.window {
 		entry = &rateLimitEntry{windowStart: now, count: 0}
@@ -79,4 +87,20 @@ func (l *rateLimiter) handle(ctx *gin.Context) {
 	}
 
 	ctx.Next()
+}
+
+func (l *rateLimiter) shouldCleanup(now time.Time) bool {
+	if l.cleanupInterval <= 0 {
+		return false
+	}
+	return l.lastCleanup.IsZero() || now.Sub(l.lastCleanup) >= l.cleanupInterval
+}
+
+func (l *rateLimiter) cleanupExpiredLocked(now time.Time) {
+	for key, entry := range l.entries {
+		if now.Sub(entry.windowStart) >= l.window {
+			delete(l.entries, key)
+		}
+	}
+	l.lastCleanup = now
 }

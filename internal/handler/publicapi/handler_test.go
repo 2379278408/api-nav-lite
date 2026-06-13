@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -114,6 +115,36 @@ func TestSubmitRating_RejectsOutOfRangeScore(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("rating rows = %d, want 0", count)
+	}
+}
+
+func TestSiteList_FiltersSupportedModelsByExactID(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Model(&model.StSite{}).Where("id = ?", 1).Update("supported_models", "[1,12]").Error; err != nil {
+		t.Fatalf("update primary site models: %v", err)
+	}
+	if err := db.Create(&model.StSite{ID: 2, Title: "Other", URL: "https://other.example", IsUsed: true, SupportedModels: "[10,21]"}).Error; err != nil {
+		t.Fatalf("seed secondary site: %v", err)
+	}
+
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.GET("/api/public/sites", handler.SiteList)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/public/sites?model_id=1", nil)
+	resp := httptest.NewRecorder()
+	router.ServeHTTP(resp, req)
+
+	if resp.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body = %s", resp.Code, resp.Body.String())
+	}
+	body := resp.Body.String()
+	if !strings.Contains(body, "\"id\":1") {
+		t.Fatalf("response missing expected site: %s", body)
+	}
+	if strings.Contains(body, "\"id\":2") {
+		t.Fatalf("response included mismatched site: %s", body)
 	}
 }
 

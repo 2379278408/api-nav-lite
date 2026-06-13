@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"html/template"
 	"net/http"
 	"time"
@@ -76,10 +75,10 @@ func NewHTTPServer(
 	s.SetHTMLTemplate(template.Must(template.New("").ParseFS(assets.Templates, "templates/**/*")))
 
 	// Swagger Doc
-	docs.SwaggerInfo.BasePath = "/v1"
+	configureSwagger()
 	s.GET("/swagger/*any", ginSwagger.WrapHandler(
 		swaggerfiles.Handler,
-		ginSwagger.URL(fmt.Sprintf("http://localhost:%d/swagger/doc.json", conf.GetInt("app.http.port"))),
+		ginSwagger.URL(swaggerDocURL()),
 		ginSwagger.DefaultModelsExpandDepth(-1),
 		ginSwagger.PersistAuthorization(true),
 	))
@@ -278,4 +277,12 @@ func NewHTTPServer(
 	adminExtH.SetChecker(checker)
 
 	return s
+}
+
+func swaggerDocURL() string {
+	return "/swagger/doc.json"
+}
+
+func configureSwagger() {
+	docs.SwaggerInfo.BasePath = "/api"
 }
