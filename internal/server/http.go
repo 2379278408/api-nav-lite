@@ -284,5 +284,5 @@ func swaggerDocURL() string {
 }
 
 func configureSwagger() {
-	docs.SwaggerInfo.BasePath = "/api"
+	docs.SwaggerInfo.BasePath = ""
 }

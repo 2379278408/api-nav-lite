@@ -12,10 +12,10 @@ func TestSwaggerDocURL(t *testing.T) {
 	}
 }
 
-func TestConfigureSwaggerSetsAPIBasePath(t *testing.T) {
-	docs.SwaggerInfo.BasePath = ""
+func TestConfigureSwaggerClearsBasePath(t *testing.T) {
+	docs.SwaggerInfo.BasePath = "/api"
 	configureSwagger()
-	if docs.SwaggerInfo.BasePath != "/api" {
-		t.Fatalf("SwaggerInfo.BasePath = %q, want %q", docs.SwaggerInfo.BasePath, "/api")
+	if docs.SwaggerInfo.BasePath != "" {
+		t.Fatalf("SwaggerInfo.BasePath = %q, want empty string", docs.SwaggerInfo.BasePath)
 	}
 }
