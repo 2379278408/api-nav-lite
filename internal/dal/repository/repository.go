@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/Pacific73/gorm-cache/cache"
@@ -91,24 +90,17 @@ func NewDB(conf *viper.Viper, l *log.Logger) *gorm.DB {
 	query.SetDefault(db)
 
 	// 迁移和初始化操作
-	autoMigrateAndInitialize(db)
+	if err := autoMigrateAndInitialize(db); err != nil {
+		panic(err)
+	}
 
 	return db.Debug()
 }
 
-func autoMigrateAndInitialize(db *gorm.DB) {
+func autoMigrateAndInitialize(db *gorm.DB) error {
 	ctx := context.Background()
 
-	err := db.Migrator().DropTable(
-		&model.SysUserMenu{},
-		&model.SysMenu{},
-	)
-	if err != nil {
-		fmt.Println("migrate drop table error")
-		os.Exit(0)
-	}
-
-	err = db.AutoMigrate(
+	err := db.AutoMigrate(
 		&model.SysConfig{},
 		&model.SysUser{},
 		&model.SysUserMenu{},
@@ -126,19 +118,16 @@ func autoMigrateAndInitialize(db *gorm.DB) {
 		&model.StAd{},
 	)
 	if err != nil {
-		fmt.Println("user migrate error")
-		os.Exit(0)
+		return fmt.Errorf("auto migrate: %w", err)
 	}
 
 	if err = rebuildRatingUniqueIndex(db); err != nil {
-		fmt.Println("rating migrate error")
-		os.Exit(0)
+		return fmt.Errorf("rebuild rating index: %w", err)
 	}
 
 	defaultPassword, err := security.HashPassword(DefaultUPassword)
 	if err != nil {
-		fmt.Println("password hash error")
-		os.Exit(0)
+		return fmt.Errorf("hash default password: %w", err)
 	}
 
 	_, err = query.SysUser.WithContext(ctx).
@@ -155,18 +144,15 @@ func autoMigrateAndInitialize(db *gorm.DB) {
 		).
 		FirstOrCreate()
 	if err != nil {
-		fmt.Println("user migrate error")
-		os.Exit(0)
+		return fmt.Errorf("init default user: %w", err)
 	}
 
-	if err = query.SysMenu.WithContext(ctx).Create(DefaultSysMenuAdmin...); err != nil {
-		fmt.Println("menu migrate error")
-		os.Exit(0)
+	if err = ensureDefaultMenus(ctx, db); err != nil {
+		return err
 	}
 
-	if err = query.SysUserMenu.WithContext(ctx).Create(DefaultSysUserMenuAdmin...); err != nil {
-		fmt.Println("user menu migrate error")
-		os.Exit(0)
+	if err = ensureDefaultUserMenus(ctx, db); err != nil {
+		return err
 	}
 
 	_, err = query.SysConfig.WithContext(ctx).
@@ -187,11 +173,35 @@ func autoMigrateAndInitialize(db *gorm.DB) {
 		).
 		FirstOrCreate()
 	if err != nil {
-		fmt.Println("config migrate error")
-		os.Exit(0)
+		return fmt.Errorf("init site config: %w", err)
 	}
 
 	fmt.Println("success initialize")
+	return nil
+}
+
+func ensureDefaultMenus(ctx context.Context, db *gorm.DB) error {
+	for _, menu := range DefaultSysMenuAdmin {
+		if err := db.WithContext(ctx).
+			Where("id = ?", menu.ID).
+			Attrs(menu).
+			FirstOrCreate(&model.SysMenu{}).Error; err != nil {
+			return fmt.Errorf("ensure default menu %d: %w", menu.ID, err)
+		}
+	}
+	return nil
+}
+
+func ensureDefaultUserMenus(ctx context.Context, db *gorm.DB) error {
+	for _, userMenu := range DefaultSysUserMenuAdmin {
+		if err := db.WithContext(ctx).
+			Where("user_id = ? AND menu_id = ?", userMenu.UserID, userMenu.MenuID).
+			Attrs(userMenu).
+			FirstOrCreate(&model.SysUserMenu{}).Error; err != nil {
+			return fmt.Errorf("ensure default user menu %d-%d: %w", userMenu.UserID, userMenu.MenuID, err)
+		}
+	}
+	return nil
 }
 
 func rebuildRatingUniqueIndex(db *gorm.DB) error {

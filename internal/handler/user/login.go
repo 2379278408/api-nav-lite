@@ -6,6 +6,7 @@
 package user
 
 import (
+	"errors"
 	"net"
 	"net/http"
 	"net/netip"
@@ -92,7 +93,7 @@ func (h *Handler) Login(ctx *gin.Context) {
 	resp, err := h.userService.Login(ctx, &req)
 	if err != nil {
 		h.logLoginAttempt(ctx, "failed", "warn", zap.String("username", strings.TrimSpace(req.Username)))
-		v1.HandleError(ctx, http.StatusInternalServerError, err, nil)
+		v1.HandleError(ctx, loginStatusCode(err), err, nil)
 		return
 	}
 	h.logLoginAttempt(ctx, "succeeded", "info", zap.String("username", strings.TrimSpace(req.Username)))
@@ -118,4 +119,11 @@ func (h *Handler) logLoginAttempt(ctx *gin.Context, outcome string, level string
 		return
 	}
 	h.Logger.Info("login attempt", baseFields...)
+}
+
+func loginStatusCode(err error) int {
+	if errors.Is(err, v1.ErrorUserNameAndPassword) {
+		return http.StatusUnauthorized
+	}
+	return http.StatusInternalServerError
 }

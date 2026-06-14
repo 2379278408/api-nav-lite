@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"api-nav/internal/dal/model"
+	"api-nav/internal/dal/query"
 )
 
 func TestRebuildRatingUniqueIndex_PreservesLatestScore(t *testing.T) {
@@ -72,5 +73,53 @@ func TestRebuildRatingUniqueIndex_PreservesLatestScore(t *testing.T) {
 	}
 	if site.AvgRating != 2.5 {
 		t.Fatalf("site avg_rating = %v, want 2.5", site.AvgRating)
+	}
+}
+
+func TestAutoMigrateAndInitialize_PreservesExistingMenus(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(fmt.Sprintf("file:%s?mode=memory&cache=shared", t.Name())), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	query.SetDefault(db)
+
+	if err := db.AutoMigrate(&model.SysUser{}, &model.SysMenu{}, &model.SysUserMenu{}, &model.SysConfig{}); err != nil {
+		t.Fatalf("migrate sqlite: %v", err)
+	}
+	customMenu := model.SysMenu{ID: 99, Pid: 0, Name: "Custom", Link: "/admin/custom", Sort: 999, IsUsed: true}
+	if err := db.Create(&customMenu).Error; err != nil {
+		t.Fatalf("seed custom menu: %v", err)
+	}
+	customRelation := model.SysUserMenu{UserID: 2, MenuID: 99}
+	if err := db.Create(&customRelation).Error; err != nil {
+		t.Fatalf("seed custom relation: %v", err)
+	}
+
+	if err := autoMigrateAndInitialize(db); err != nil {
+		t.Fatalf("autoMigrateAndInitialize: %v", err)
+	}
+
+	var menuCount int64
+	if err := db.Model(&model.SysMenu{}).Where("id = ?", customMenu.ID).Count(&menuCount).Error; err != nil {
+		t.Fatalf("count custom menu: %v", err)
+	}
+	if menuCount != 1 {
+		t.Fatalf("custom menu count = %d, want 1", menuCount)
+	}
+
+	var relationCount int64
+	if err := db.Model(&model.SysUserMenu{}).Where("user_id = ? AND menu_id = ?", customRelation.UserID, customRelation.MenuID).Count(&relationCount).Error; err != nil {
+		t.Fatalf("count custom relation: %v", err)
+	}
+	if relationCount != 1 {
+		t.Fatalf("custom relation count = %d, want 1", relationCount)
+	}
+
+	var defaultMenuCount int64
+	if err := db.Model(&model.SysMenu{}).Where("id = ?", DefaultSysMenuAdmin[0].ID).Count(&defaultMenuCount).Error; err != nil {
+		t.Fatalf("count default menu: %v", err)
+	}
+	if defaultMenuCount != 1 {
+		t.Fatalf("default menu count = %d, want 1", defaultMenuCount)
 	}
 }

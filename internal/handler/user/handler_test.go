@@ -204,6 +204,36 @@ func TestUserHandler_Login_AllowsLocalHTTPByDefault(t *testing.T) {
 	}
 }
 
+func TestUserHandler_Login_ReturnsUnauthorizedForInvalidCredentials(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	params := v1.LoginReq{
+		Username: "admin",
+		Password: "wrong",
+	}
+
+	mockUserService := userservice.NewMockService(ctrl)
+	mockUserService.EXPECT().Login(gomock.Any(), &params).Return(nil, v1.ErrorUserNameAndPassword)
+
+	userHandler := NewHandler(hdl, mockUserService)
+	localRouter := gin.New()
+	localRouter.Use(
+		middleware.CORSMiddleware(),
+		middleware.ResponseLogMiddleware(logger),
+		middleware.RequestLogMiddleware(logger),
+	)
+	localRouter.POST("/login", userHandler.Login)
+
+	resp := performFormRequest(localRouter, http.MethodPost, "/login", url.Values{
+		"username": []string{params.Username},
+		"password": []string{params.Password},
+	}, "127.0.0.1:1234", nil)
+	if resp.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
 func TestUserHandler_Login_RejectsInsecureRequest(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
