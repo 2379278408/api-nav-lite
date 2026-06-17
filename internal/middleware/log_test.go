@@ -15,19 +15,23 @@ func TestSanitizeHeaders_RedactsSensitiveHeaders(t *testing.T) {
 	headers.Set("Token", "jwt-token")
 	headers.Set("Cookie", "a=b")
 	headers.Set("Content-Type", "application/json")
+	headers.Set("X-Forwarded-Proto", "https")
 
 	sanitized := sanitizeHeaders(headers)
-	if sanitized["Authorization"] != "[REDACTED]" {
-		t.Fatalf("authorization header = %q", sanitized["Authorization"])
+	if _, ok := sanitized["Authorization"]; ok {
+		t.Fatalf("authorization header should not be logged: %+v", sanitized)
 	}
-	if sanitized["Token"] != "[REDACTED]" {
-		t.Fatalf("token header = %q", sanitized["Token"])
+	if _, ok := sanitized["Token"]; ok {
+		t.Fatalf("token header should not be logged: %+v", sanitized)
 	}
-	if sanitized["Cookie"] != "[REDACTED]" {
-		t.Fatalf("cookie header = %q", sanitized["Cookie"])
+	if _, ok := sanitized["Cookie"]; ok {
+		t.Fatalf("cookie header should not be logged: %+v", sanitized)
 	}
 	if sanitized["Content-Type"] != "application/json" {
 		t.Fatalf("content-type header = %q", sanitized["Content-Type"])
+	}
+	if sanitized["X-Forwarded-Proto"] != "https" {
+		t.Fatalf("x-forwarded-proto header = %q", sanitized["X-Forwarded-Proto"])
 	}
 }
 

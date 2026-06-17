@@ -14,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 
 	v1 "api-nav/api/v1"
 )
@@ -108,17 +109,16 @@ func (h *Handler) logLoginAttempt(ctx *gin.Context, outcome string, level string
 		return
 	}
 	baseFields := []zap.Field{
-		zap.String("outcome", outcome),
-		zap.String("client_ip", ctx.ClientIP()),
-		zap.String("path", ctx.FullPath()),
+		zap.String("audit_target_type", "auth"),
+		zap.String("audit_actor_type", "anonymous"),
 		zap.Bool("cookie_secure", h.isCookieSecure(ctx)),
 	}
 	baseFields = append(baseFields, fields...)
 	if level == "warn" {
-		h.Logger.Warn("login attempt", baseFields...)
+		h.Logger.Audit(ctx, zapcore.WarnLevel, "login", outcome, baseFields...)
 		return
 	}
-	h.Logger.Info("login attempt", baseFields...)
+	h.Logger.Audit(ctx, zapcore.InfoLevel, "login", outcome, baseFields...)
 }
 
 func loginStatusCode(err error) int {

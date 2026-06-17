@@ -23,6 +23,33 @@ for page in "${pages[@]}"; do
   fi
 done
 
+login_html="$(curl -sS --max-time 10 "${base_url}/login")"
+for required_fragment in 'id="username"' 'id="password"' 'id="btnOk"'; do
+  if ! printf '%s' "$login_html" | grep -F "$required_fragment" >/dev/null; then
+    printf 'Missing required login fragment %s\n' "$required_fragment" >&2
+    exit 1
+  fi
+done
+
+admin_site_status="$(curl -sS -D /tmp/api-nav-admin-site.headers -o /tmp/api-nav-admin-site.html -w '%{http_code}' --max-time 10 "${base_url}/admin/site")"
+if [[ "$admin_site_status" == "200" ]]; then
+  admin_site_html="$(cat /tmp/api-nav-admin-site.html)"
+  for required_fragment in "httpclient.js" 'id="siteTable"' 'id="paginationDiv"'; do
+    if ! printf '%s' "$admin_site_html" | grep -F "$required_fragment" >/dev/null; then
+      printf 'Missing required admin site fragment %s\n' "$required_fragment" >&2
+      exit 1
+    fi
+  done
+elif [[ "$admin_site_status" == "302" ]]; then
+  if ! grep -F 'Location: /login' /tmp/api-nav-admin-site.headers >/dev/null; then
+    printf 'Unexpected redirect target for /admin/site\n' >&2
+    exit 1
+  fi
+else
+  printf 'Unexpected status %s for /admin/site\n' "$admin_site_status" >&2
+  exit 1
+fi
+
 httpclient_js="$(curl -sS --max-time 10 "${base_url}/assets/static/admin/js/httpclient.js")"
 for required_symbol in "AjaxForm(" "AjaxMultipartForm(" "AjaxFormNoAsync(" "AjaxPostJson("; do
   if ! printf '%s' "$httpclient_js" | grep -F "$required_symbol" >/dev/null; then

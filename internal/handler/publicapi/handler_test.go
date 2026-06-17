@@ -25,7 +25,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("open sqlite: %v", err)
 	}
 
-	if err := db.AutoMigrate(&model.SysConfig{}, &model.StSite{}, &model.StRating{}, &model.StReview{}, &model.StSubmission{}); err != nil {
+	if err := db.AutoMigrate(&model.SysConfig{}, &model.StCategory{}, &model.StSite{}, &model.StSiteTag{}, &model.StRating{}, &model.StReview{}, &model.StSubmission{}); err != nil {
 		t.Fatalf("migrate sqlite: %v", err)
 	}
 
@@ -250,6 +250,22 @@ func TestSubmitReview_RejectsWhitespaceOnlyContent(t *testing.T) {
 	}
 }
 
+func TestSubmitReview_RejectsWhenReviewsDisabled(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.POST("/api/public/sites/:id/review", handler.SubmitReview)
+
+	resp := performJSONRequest(router, http.MethodPost, "/api/public/sites/1/review", v1.SubmitReviewReq{
+		Nickname: "tester",
+		Content:  "this review should be forbidden",
+	}, "1.1.1.1:1234")
+	if resp.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
 func TestSubmitReview_RejectsRecentDuplicate(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db := newTestDB(t)
@@ -294,5 +310,25 @@ func TestSubmitSite_RejectsRecentDuplicateNormalizedURL(t *testing.T) {
 	}, "1.1.1.1:1234")
 	if resp.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400, body = %s", resp.Code, resp.Body.String())
+	}
+}
+
+func TestSubmitSite_RejectsWhenSubmissionDisabled(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := newTestDB(t)
+	if err := db.Model(&model.SysConfig{}).Where("id = ?", 1).Update("allow_submission", false).Error; err != nil {
+		t.Fatalf("disable submission: %v", err)
+	}
+	router := gin.New()
+	handler := NewHandler(db, nil)
+	router.POST("/api/public/submissions", handler.SubmitSite)
+
+	resp := performJSONRequest(router, http.MethodPost, "/api/public/submissions", map[string]any{
+		"url":         "https://disabled.example.com",
+		"title":       "new",
+		"description": "submission disabled",
+	}, "1.1.1.1:1234")
+	if resp.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403, body = %s", resp.Code, resp.Body.String())
 	}
 }

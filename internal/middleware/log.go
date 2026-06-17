@@ -73,6 +73,9 @@ func sanitizeHeaders(headers http.Header) map[string]string {
 	}
 	sanitized := make(map[string]string, len(headers))
 	for key, values := range headers {
+		if !isAllowedHeader(key) {
+			continue
+		}
 		if isSensitiveHeader(key) {
 			sanitized[key] = "[REDACTED]"
 			continue
@@ -113,4 +116,11 @@ func isSensitiveHeader(key string) bool {
 	sensitiveHeaders := []string{"Authorization", "Cookie", "Set-Cookie", "Token", "X-Api-Key"}
 	idx := sort.SearchStrings(sensitiveHeaders, normalized)
 	return idx < len(sensitiveHeaders) && sensitiveHeaders[idx] == normalized
+}
+
+func isAllowedHeader(key string) bool {
+	normalized := http.CanonicalHeaderKey(strings.TrimSpace(key))
+	allowedHeaders := []string{"Accept", "Content-Type", "Origin", "Referer", "User-Agent", "X-Forwarded-For", "X-Forwarded-Proto"}
+	idx := sort.SearchStrings(allowedHeaders, normalized)
+	return idx < len(allowedHeaders) && allowedHeaders[idx] == normalized
 }

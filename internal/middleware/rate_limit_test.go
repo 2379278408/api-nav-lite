@@ -31,20 +31,42 @@ func TestIPRateLimiter_BlocksAfterLimit(t *testing.T) {
 }
 
 func TestRateLimiter_CleansExpiredEntries(t *testing.T) {
-	limiter := newRateLimiter("test", 1, 10*time.Millisecond, nil)
+	store := newMemoryRateLimitStore(10 * time.Millisecond)
 	now := time.Now()
-	limiter.entries["expired:test"] = &rateLimitEntry{windowStart: now.Add(-20 * time.Millisecond), count: 1}
-	limiter.entries["fresh:test"] = &rateLimitEntry{windowStart: now, count: 1}
+	store.entries["expired:test"] = &rateLimitEntry{windowStart: now.Add(-20 * time.Millisecond), count: 1}
+	store.entries["fresh:test"] = &rateLimitEntry{windowStart: now, count: 1}
 
-	limiter.mu.Lock()
-	limiter.cleanupExpiredLocked(now)
-	limiter.mu.Unlock()
+	store.mu.Lock()
+	store.cleanupExpiredLocked(now, 10*time.Millisecond)
+	store.mu.Unlock()
 
-	if _, ok := limiter.entries["expired:test"]; ok {
+	if _, ok := store.entries["expired:test"]; ok {
 		t.Fatalf("expired entry still present after cleanup")
 	}
-	if _, ok := limiter.entries["fresh:test"]; !ok {
+	if _, ok := store.entries["fresh:test"]; !ok {
 		t.Fatalf("fresh entry removed during cleanup")
+	}
+}
+
+type allowAllRateLimitStore struct{}
+
+func (allowAllRateLimitStore) Allow(string, time.Time, int, time.Duration) bool {
+	return true
+}
+
+func TestRateLimiter_UsesCustomStore(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(newRateLimiter("custom", 1, time.Minute, allowAllRateLimitStore{}, nil).handle)
+	router.POST("/login", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	for i := 0; i < 3; i++ {
+		resp := performRateLimitRequest(router)
+		if resp.Code != http.StatusOK {
+			t.Fatalf("request %d status = %d, want 200", i+1, resp.Code)
+		}
 	}
 }
 

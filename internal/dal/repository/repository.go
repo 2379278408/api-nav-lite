@@ -100,6 +100,30 @@ func NewDB(conf *viper.Viper, l *log.Logger) *gorm.DB {
 func autoMigrateAndInitialize(db *gorm.DB) error {
 	ctx := context.Background()
 
+	if err := migrateSchema(db); err != nil {
+		return err
+	}
+	if err := rebuildRatingUniqueIndex(db); err != nil {
+		return fmt.Errorf("rebuild rating index: %w", err)
+	}
+	if err := initDefaultUser(ctx); err != nil {
+		return err
+	}
+	if err := ensureDefaultMenus(ctx, db); err != nil {
+		return err
+	}
+	if err := ensureDefaultUserMenus(ctx, db); err != nil {
+		return err
+	}
+	if err := initDefaultSiteConfig(ctx); err != nil {
+		return err
+	}
+
+	fmt.Println("success initialize")
+	return nil
+}
+
+func migrateSchema(db *gorm.DB) error {
 	err := db.AutoMigrate(
 		&model.SysConfig{},
 		&model.SysUser{},
@@ -120,11 +144,10 @@ func autoMigrateAndInitialize(db *gorm.DB) error {
 	if err != nil {
 		return fmt.Errorf("auto migrate: %w", err)
 	}
+	return nil
+}
 
-	if err = rebuildRatingUniqueIndex(db); err != nil {
-		return fmt.Errorf("rebuild rating index: %w", err)
-	}
-
+func initDefaultUser(ctx context.Context) error {
 	defaultPassword, err := security.HashPassword(DefaultUPassword)
 	if err != nil {
 		return fmt.Errorf("hash default password: %w", err)
@@ -146,16 +169,11 @@ func autoMigrateAndInitialize(db *gorm.DB) error {
 	if err != nil {
 		return fmt.Errorf("init default user: %w", err)
 	}
+	return nil
+}
 
-	if err = ensureDefaultMenus(ctx, db); err != nil {
-		return err
-	}
-
-	if err = ensureDefaultUserMenus(ctx, db); err != nil {
-		return err
-	}
-
-	_, err = query.SysConfig.WithContext(ctx).
+func initDefaultSiteConfig(ctx context.Context) error {
+	_, err := query.SysConfig.WithContext(ctx).
 		Where(
 			query.SysConfig.ID.Eq(1),
 		).
@@ -175,8 +193,6 @@ func autoMigrateAndInitialize(db *gorm.DB) error {
 	if err != nil {
 		return fmt.Errorf("init site config: %w", err)
 	}
-
-	fmt.Println("success initialize")
 	return nil
 }
 

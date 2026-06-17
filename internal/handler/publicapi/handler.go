@@ -14,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
@@ -241,7 +242,7 @@ func (h *Handler) SubmitRating(ctx *gin.Context) {
 
 	if !config.AllowAnonymousRating {
 		h.logPublicWrite(ctx, "submit_rating", "rejected_ratings_disabled", zap.Int("site_id", siteID))
-		v1.HandleError(ctx, http.StatusUnauthorized, v1.ErrUnauthorized, nil)
+		v1.HandleError(ctx, http.StatusForbidden, v1.ErrForbidden, nil)
 		return
 	}
 
@@ -320,7 +321,7 @@ func (h *Handler) SubmitReview(ctx *gin.Context) {
 
 	if !config.AllowAnonymousReview {
 		h.logPublicWrite(ctx, "submit_review", "rejected_reviews_disabled")
-		v1.HandleError(ctx, http.StatusUnauthorized, v1.ErrUnauthorized, nil)
+		v1.HandleError(ctx, http.StatusForbidden, v1.ErrForbidden, nil)
 		return
 	}
 
@@ -459,7 +460,7 @@ func (h *Handler) SubmitSite(ctx *gin.Context) {
 	h.db.First(&config)
 	if !config.AllowSubmission {
 		h.logPublicWrite(ctx, "submit_site", "rejected_submissions_disabled")
-		v1.HandleError(ctx, http.StatusForbidden, v1.ErrBadRequest, nil)
+		v1.HandleError(ctx, http.StatusForbidden, v1.ErrForbidden, nil)
 		return
 	}
 
@@ -663,11 +664,9 @@ func (h *Handler) logPublicWrite(ctx *gin.Context, action, outcome string, field
 		return
 	}
 	baseFields := []zap.Field{
-		zap.String("action", action),
-		zap.String("outcome", outcome),
-		zap.String("client_ip", ctx.ClientIP()),
-		zap.String("path", ctx.FullPath()),
+		zap.String("audit_actor_type", "public"),
+		zap.String("audit_target_type", "public_api"),
 	}
 	baseFields = append(baseFields, fields...)
-	h.logger.Info("public write audit", baseFields...)
+	h.logger.Audit(ctx, zapcore.InfoLevel, action, outcome, baseFields...)
 }
